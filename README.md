@@ -153,6 +153,20 @@ npm run electron:build
   </tr>
 </table>
 
+### Usuarios del Sistema y Configuración
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/06-admins.png" alt="Gestión de usuarios del sistema y administradores" /><br />
+      <sub><b>Usuarios del Sistema — Roles y control de acceso</b></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/07-configuracion.png" alt="Configuración y apariencia de GymApp" /><br />
+      <sub><b>Configuración — Personalización y preferencias</b></sub>
+    </td>
+  </tr>
+</table>
+
 ---
 
 ## Autor
