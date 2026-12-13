@@ -1,6 +1,4 @@
 import { useState } from 'react';
-import { AlertTriangle, X, Check, Trash2 } from 'lucide-react';
-import { useDarkMode } from '../context/ThemeContext';
 
 /**
  * Hook para usar el modal de confirmación
@@ -12,7 +10,7 @@ export function useConfirmModal() {
   const [resolveRef, setResolveRef] = useState(null);
 
   const confirm = ({
-    title = '¿Estás seguro?',
+    title = '¿Continuar?',
     message = 'Esta acción no se puede deshacer.',
     confirmText = 'Confirmar',
     cancelText = 'Cancelar',
@@ -37,76 +35,37 @@ export function useConfirmModal() {
   };
 
   const ConfirmModal = () => {
-    const { darkMode } = useDarkMode();
-    
     if (!isOpen) return null;
 
     const typeStyles = {
-      warning: {
-        iconBg: 'bg-yellow-100 dark:bg-yellow-900/30',
-        iconColor: 'text-yellow-600 dark:text-yellow-400',
-        buttonBg: 'bg-yellow-600 hover:bg-yellow-700',
-        Icon: AlertTriangle
-      },
-      danger: {
-        iconBg: 'bg-red-100 dark:bg-red-900/30',
-        iconColor: 'text-red-600 dark:text-red-400',
-        buttonBg: 'bg-red-600 hover:bg-red-700',
-        Icon: Trash2
-      },
-      info: {
-        iconBg: 'bg-blue-100 dark:bg-blue-900/30',
-        iconColor: 'text-blue-600 dark:text-blue-400',
-        buttonBg: 'bg-blue-600 hover:bg-blue-700',
-        Icon: Check
-      }
+      warning: { bar: 'bg-warn', label: 'Confirmar', button: 'btn-primary' },
+      danger: { bar: 'bg-bad', label: 'Acción destructiva', button: 'btn-danger' },
+      info: { bar: 'bg-info', label: 'Confirmar', button: 'btn-primary' },
     };
-
     const style = typeStyles[config.type] || typeStyles.warning;
-    const IconComponent = config.icon || style.Icon;
+    const IconComponent = config.icon;
 
     return (
-      <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in">
-        <div className={`w-full max-w-md p-6 rounded-2xl shadow-2xl animate-scale-in ${
-          darkMode ? 'bg-gray-800' : 'bg-white'
-        }`}>
-          {/* Icon */}
-          <div className="flex justify-center mb-4">
-            <div className={`p-4 rounded-full ${style.iconBg}`}>
-              <IconComponent size={32} className={style.iconColor} />
-            </div>
+      <div
+        className="modal-backdrop animate-fade-in z-[90]"
+        onMouseDown={(e) => e.target === e.currentTarget && handleCancel()}
+        onKeyDown={(e) => e.key === 'Escape' && handleCancel()}
+      >
+        <div className="modal max-w-md animate-scale-in overflow-hidden" role="alertdialog" aria-modal="true">
+          <div className={`h-1 ${style.bar}`} />
+          <div className="px-6 pt-5 pb-6">
+            <p className="eyebrow flex items-center gap-2">
+              {IconComponent && <IconComponent size={13} />}
+              {style.label}
+            </p>
+            <h3 className="mt-2 text-xl font-semibold text-ink leading-snug">{config.title}</h3>
+            <p className="mt-2 text-ink-2">{config.message}</p>
           </div>
-
-          {/* Title */}
-          <h3 className={`text-xl font-bold text-center mb-2 ${
-            darkMode ? 'text-white' : 'text-gray-900'
-          }`}>
-            {config.title}
-          </h3>
-
-          {/* Message */}
-          <p className={`text-center mb-6 ${
-            darkMode ? 'text-gray-400' : 'text-gray-600'
-          }`}>
-            {config.message}
-          </p>
-
-          {/* Buttons */}
-          <div className="flex gap-3">
-            <button
-              onClick={handleCancel}
-              className={`flex-1 py-3 px-4 rounded-xl font-semibold transition-colors ${
-                darkMode 
-                  ? 'bg-gray-700 text-gray-300 hover:bg-gray-600' 
-                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-              }`}
-            >
+          <div className="modal-foot">
+            <button onClick={handleCancel} className="btn btn-ghost">
               {config.cancelText}
             </button>
-            <button
-              onClick={handleConfirm}
-              className={`flex-1 py-3 px-4 rounded-xl font-semibold text-white transition-colors ${style.buttonBg}`}
-            >
+            <button onClick={handleConfirm} className={`btn ${style.button}`} autoFocus>
               {config.confirmText}
             </button>
           </div>

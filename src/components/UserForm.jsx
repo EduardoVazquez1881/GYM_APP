@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
-import { X, User, Phone, Mail, AlertCircle, Lock, RefreshCw } from 'lucide-react';
-import { useDarkMode } from '../context/ThemeContext';
+import { AlertCircle, RefreshCw } from 'lucide-react';
+import { Modal, Field } from './ui';
 
 export default function UserForm({ onClose, onSubmit, initialData = null }) {
-  const { darkMode } = useDarkMode();
   const [formData, setFormData] = useState({
     nombre: initialData?.nombre || '',
     apellidoPaterno: initialData?.apellidoPaterno || '',
@@ -19,8 +18,8 @@ export default function UserForm({ onClose, onSubmit, initialData = null }) {
   const [memberships, setMemberships] = useState([]);
   const [selectedMembership, setSelectedMembership] = useState(initialData?.membership?.id || '');
   const [startDate, setStartDate] = useState(
-    initialData?.membership?.startDate 
-      ? new Date(initialData.membership.startDate).toISOString().split('T')[0] 
+    initialData?.membership?.startDate
+      ? new Date(initialData.membership.startDate).toISOString().split('T')[0]
       : new Date().toISOString().split('T')[0]
   );
   const [loadingNip, setLoadingNip] = useState(false);
@@ -31,7 +30,7 @@ export default function UserForm({ onClose, onSubmit, initialData = null }) {
       try {
         const all = await window.electron.memberships.getAll();
         setMemberships(all.filter(m => m.activo));
-        
+
         // Generar NIP automático solo para nuevos usuarios
         if (!initialData) {
           await generateNewNip();
@@ -62,26 +61,27 @@ export default function UserForm({ onClose, onSubmit, initialData = null }) {
       case 'nombre':
       case 'apellidoPaterno':
         return !value?.trim() ? 'Este campo es requerido' : '';
-      
-      case 'correo':
+
+      case 'correo': {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!value?.trim()) return 'El correo es requerido';
         if (!emailRegex.test(value)) return 'Correo inválido';
         return '';
-      
+      }
+
       case 'telefono':
-      case 'telefonoEmergencia':
+      case 'telefonoEmergencia': {
         const phoneRegex = /^\d{10}$/;
         if (name === 'telefono' && !value?.trim()) return 'El teléfono es requerido';
         if (value && !phoneRegex.test(value.replace(/\D/g, ''))) return 'Debe tener 10 dígitos';
-        if (value && !phoneRegex.test(value.replace(/\D/g, ''))) return 'Debe tener 10 dígitos';
         return '';
+      }
 
       case 'nip':
         if (!value) return 'El NIP es requerido';
         if (!/^\d{4}$/.test(value)) return 'El NIP debe tener exactamente 4 dígitos';
         return '';
-      
+
       default:
         return '';
     }
@@ -90,7 +90,7 @@ export default function UserForm({ onClose, onSubmit, initialData = null }) {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
-    
+
     // Validar en tiempo real si el campo ya fue tocado
     if (touched[name]) {
       setErrors(prev => ({ ...prev, [name]: validateField(name, value) }));
@@ -105,7 +105,7 @@ export default function UserForm({ onClose, onSubmit, initialData = null }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     // Validar todos los campos
     const newErrors = {};
     Object.keys(formData).forEach(key => {
@@ -132,7 +132,7 @@ export default function UserForm({ onClose, onSubmit, initialData = null }) {
     } catch (error) {
       console.error('Error submitting form:', error);
       const errorMessage = error.message || '';
-      
+
       // Errores específicos de campos
       if (errorMessage.includes('UNIQUE constraint failed: users.correo')) {
         setErrors(prev => ({ ...prev, correo: 'Este correo electrónico ya está registrado' }));
@@ -157,227 +157,128 @@ export default function UserForm({ onClose, onSubmit, initialData = null }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className={`rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden animate-scale-in ${
-        darkMode ? 'bg-gray-900' : 'bg-white'
-      }`}>
-        {/* Header */}
-        <div className="bg-gradient-to-r from-indigo-600 to-purple-600 p-6 text-white relative overflow-hidden">
-          <div className="absolute inset-0 bg-white/10 backdrop-blur-sm"></div>
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
-                <User size={24} />
-              </div>
-              <div>
-                <h2 className="text-2xl font-bold">
-                  {initialData ? 'Editar Usuario' : 'Nuevo Usuario'}
-                </h2>
-                <p className="text-indigo-100 text-sm">Complete la información del miembro</p>
-              </div>
-            </div>
-            <button
-              onClick={onClose}
-              className="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 transition-colors flex items-center justify-center"
-            >
-              <X size={20} />
-            </button>
-          </div>
-        </div>
+    <Modal
+      open
+      onClose={onClose}
+      eyebrow="Usuarios"
+      title={initialData ? 'Editar usuario' : 'Nuevo usuario'}
+      size="lg"
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="btn btn-ghost">
+            Cancelar
+          </button>
+          <button type="submit" form="user-form" className="btn btn-accent">
+            {initialData ? 'Guardar cambios' : 'Crear usuario'}
+          </button>
+        </>
+      }
+    >
+      <form id="user-form" onSubmit={handleSubmit} className="space-y-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Nombre */}
+          <Field label="Nombre" required error={touched.nombre ? errors.nombre : ''}>
+            <input
+              type="text"
+              name="nombre"
+              value={formData.nombre}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              placeholder="Ej. Carlos"
+              className={`input ${errors.nombre && touched.nombre ? 'is-invalid' : ''}`}
+            />
+          </Field>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto max-h-[calc(90vh-180px)]">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Nombre */}
-            <div className="relative">
-              <input
-                type="text"
-                name="nombre"
-                value={formData.nombre}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                className={`peer w-full px-4 py-3 border-2 rounded-lg outline-none transition-all
-                  ${errors.nombre && touched.nombre 
-                    ? 'border-red-400 focus:border-red-500' 
-                    : darkMode
-                    ? 'border-gray-600 bg-gray-800 text-gray-100 focus:border-indigo-400'
-                    : 'border-gray-200 focus:border-indigo-500'
-                  }
-                  placeholder-transparent`}
-                placeholder="Nombre"
-              />
-              <label className={`absolute left-3 -top-2.5 px-1 text-sm font-medium transition-all
-                peer-placeholder-shown:text-base peer-placeholder-shown:top-3
-                peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-indigo-600 ${
-                  darkMode ? 'bg-gray-900 text-gray-300 peer-placeholder-shown:text-gray-500' : 'bg-white text-gray-600 peer-placeholder-shown:text-gray-400'
-                }`}>
-                Nombre *
-              </label>
-              {errors.nombre && touched.nombre && (
-                <p className="mt-1 text-sm text-red-500 flex items-center gap-1">
-                  <AlertCircle size={14} /> {errors.nombre}
-                </p>
-              )}
-            </div>
+          {/* Apellido Paterno */}
+          <Field
+            label="Apellido paterno"
+            required
+            error={touched.apellidoPaterno ? errors.apellidoPaterno : ''}
+          >
+            <input
+              type="text"
+              name="apellidoPaterno"
+              value={formData.apellidoPaterno}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              placeholder="Ej. Mendoza"
+              className={`input ${errors.apellidoPaterno && touched.apellidoPaterno ? 'is-invalid' : ''}`}
+            />
+          </Field>
 
-            {/* Apellido Paterno */}
-            <div className="relative">
-              <input
-                type="text"
-                name="apellidoPaterno"
-                value={formData.apellidoPaterno}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                className={`peer w-full px-4 py-3 border-2 rounded-lg outline-none transition-all
-                  ${errors.apellidoPaterno && touched.apellidoPaterno 
-                    ? 'border-red-400 focus:border-red-500' 
-                    : darkMode
-                    ? 'border-gray-600 bg-gray-800 text-gray-100 focus:border-indigo-400'
-                    : 'border-gray-200 focus:border-indigo-500'
-                  }
-                  placeholder-transparent`}
-                placeholder="Apellido Paterno"
-              />
-              <label className={`absolute left-3 -top-2.5 px-1 text-sm font-medium transition-all
-                peer-placeholder-shown:text-base peer-placeholder-shown:top-3
-                peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-indigo-600 ${
-                  darkMode ? 'bg-gray-900 text-gray-300 peer-placeholder-shown:text-gray-500' : 'bg-white text-gray-600 peer-placeholder-shown:text-gray-400'
-                }`}>
-                Apellido Paterno *
-              </label>
-              {errors.apellidoPaterno && touched.apellidoPaterno && (
-                <p className="mt-1 text-sm text-red-500 flex items-center gap-1">
-                  <AlertCircle size={14} /> {errors.apellidoPaterno}
-                </p>
-              )}
-            </div>
+          {/* Apellido Materno */}
+          <Field label="Apellido materno">
+            <input
+              type="text"
+              name="apellidoMaterno"
+              value={formData.apellidoMaterno}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              placeholder="Opcional"
+              className="input"
+            />
+          </Field>
 
-            {/* Apellido Materno */}
-            <div className="relative">
-              <input
-                type="text"
-                name="apellidoMaterno"
-                value={formData.apellidoMaterno}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                className={`peer w-full px-4 py-3 border-2 rounded-lg outline-none transition-all placeholder-transparent ${
-                  darkMode ? 'border-gray-600 bg-gray-800 text-gray-100 focus:border-indigo-400' : 'border-gray-200 focus:border-indigo-500'
-                }`}
-                placeholder="Apellido Materno"
-              />
-              <label className={`absolute left-3 -top-2.5 px-1 text-sm font-medium transition-all
-                peer-placeholder-shown:text-base peer-placeholder-shown:top-3
-                peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-indigo-600 ${
-                  darkMode ? 'bg-gray-900 text-gray-300 peer-placeholder-shown:text-gray-500' : 'bg-white text-gray-600 peer-placeholder-shown:text-gray-400'
-                }`}>
-                Apellido Materno
-              </label>
-            </div>
+          {/* Teléfono */}
+          <Field label="Teléfono" required error={touched.telefono ? errors.telefono : ''}>
+            <input
+              type="tel"
+              name="telefono"
+              value={formData.telefono}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              placeholder="10 dígitos"
+              className={`input font-mono ${errors.telefono && touched.telefono ? 'is-invalid' : ''}`}
+            />
+          </Field>
 
-            {/* Teléfono */}
-            <div className="relative">
-              <div className={darkMode ? 'absolute left-3 top-3 text-gray-500' : 'absolute left-3 top-3 text-gray-400'}>
-                <Phone size={20} />
-              </div>
-              <input
-                type="tel"
-                name="telefono"
-                value={formData.telefono}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                className={`peer w-full pl-12 pr-4 py-3 border-2 rounded-lg outline-none transition-all
-                  ${errors.telefono && touched.telefono 
-                    ? 'border-red-400 focus:border-red-500' 
-                    : darkMode
-                    ? 'border-gray-600 bg-gray-800 text-gray-100 focus:border-indigo-400'
-                    : 'border-gray-200 focus:border-indigo-500'
-                  }
-                  placeholder-transparent`}
-                placeholder="Teléfono"
-              />
-              <label className={`absolute left-11 -top-2.5 px-1 text-sm font-medium transition-all
-                peer-placeholder-shown:text-base peer-placeholder-shown:top-3
-                peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-indigo-600 ${
-                  darkMode ? 'bg-gray-900 text-gray-300 peer-placeholder-shown:text-gray-500' : 'bg-white text-gray-600 peer-placeholder-shown:text-gray-400'
-                }`}>
-                Teléfono *
-              </label>
-              {errors.telefono && touched.telefono && (
-                <p className="mt-1 text-sm text-red-500 flex items-center gap-1">
-                  <AlertCircle size={14} /> {errors.telefono}
-                </p>
-              )}
-            </div>
+          {/* Correo */}
+          <Field
+            label="Correo electrónico"
+            required
+            error={touched.correo ? errors.correo : ''}
+            className="md:col-span-2"
+          >
+            <input
+              type="email"
+              name="correo"
+              value={formData.correo}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              placeholder="correo@ejemplo.com"
+              className={`input ${errors.correo && touched.correo ? 'is-invalid' : ''}`}
+            />
+          </Field>
 
-            {/* Correo */}
-            <div className="relative md:col-span-2">
-              <div className={darkMode ? 'absolute left-3 top-3 text-gray-500' : 'absolute left-3 top-3 text-gray-400'}>
-                <Mail size={20} />
-              </div>
-              <input
-                type="email"
-                name="correo"
-                value={formData.correo}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                className={`peer w-full pl-12 pr-4 py-3 border-2 rounded-lg outline-none transition-all
-                  ${errors.correo && touched.correo 
-                    ? 'border-red-400 focus:border-red-500' 
-                    : darkMode
-                    ? 'border-gray-600 bg-gray-800 text-gray-100 focus:border-indigo-400'
-                    : 'border-gray-200 focus:border-indigo-500'
-                  }
-                  placeholder-transparent`}
-                placeholder="Correo"
-              />
-              <label className={`absolute left-11 -top-2.5 px-1 text-sm font-medium transition-all
-                peer-placeholder-shown:text-base peer-placeholder-shown:top-3
-                peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-indigo-600 ${
-                  darkMode ? 'bg-gray-900 text-gray-300 peer-placeholder-shown:text-gray-500' : 'bg-white text-gray-600 peer-placeholder-shown:text-gray-400'
-                }`}>
-                Correo Electrónico *
-              </label>
-              {errors.correo && touched.correo && (
-                <p className="mt-1 text-sm text-red-500 flex items-center gap-1">
-                  <AlertCircle size={14} /> {errors.correo}
-                </p>
-              )}
-            </div>
+          {/* Teléfono de Emergencia */}
+          <Field
+            label="Teléfono de emergencia"
+            error={touched.telefonoEmergencia ? errors.telefonoEmergencia : ''}
+          >
+            <input
+              type="tel"
+              name="telefonoEmergencia"
+              value={formData.telefonoEmergencia}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              placeholder="10 dígitos (opcional)"
+              className={`input font-mono ${errors.telefonoEmergencia && touched.telefonoEmergencia ? 'is-invalid' : ''}`}
+            />
+          </Field>
 
-            {/* Teléfono de Emergencia */}
-            <div className="relative">
-              <div className={darkMode ? 'absolute left-3 top-3 text-gray-500' : 'absolute left-3 top-3 text-gray-400'}>
-                <Phone size={20} />
-              </div>
-              <input
-                type="tel"
-                name="telefonoEmergencia"
-                value={formData.telefonoEmergencia}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                className={`peer w-full pl-12 pr-4 py-3 border-2 rounded-lg outline-none transition-all placeholder-transparent ${
-                  darkMode ? 'border-gray-600 bg-gray-800 text-gray-100 focus:border-indigo-400' : 'border-gray-200 focus:border-indigo-500'
-                }`}
-                placeholder="Teléfono de Emergencia"
-              />
-              <label className={`absolute left-11 -top-2.5 px-1 text-sm font-medium transition-all
-                peer-placeholder-shown:text-base peer-placeholder-shown:top-3
-                peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-indigo-600 ${
-                  darkMode ? 'bg-gray-900 text-gray-300 peer-placeholder-shown:text-gray-500' : 'bg-white text-gray-600 peer-placeholder-shown:text-gray-400'
-                }`}>
-                Teléfono de Emergencia
-              </label>
-            </div>
-
-            {/* NIP */}
-            <div className="relative">
-              <div className={darkMode ? 'absolute left-3 top-3 text-gray-500' : 'absolute left-3 top-3 text-gray-400'}>
-                <Lock size={20} />
-              </div>
+          {/* NIP */}
+          <Field
+            label="NIP de acceso"
+            required
+            error={touched.nip ? errors.nip : ''}
+            hint="4 dígitos para check-in"
+          >
+            <div className="flex gap-2">
               <input
                 type="text"
                 name="nip"
                 maxLength={4}
+                inputMode="numeric"
                 value={formData.nip}
                 onChange={(e) => {
                   // Solo permitir dígitos
@@ -388,130 +289,66 @@ export default function UserForm({ onClose, onSubmit, initialData = null }) {
                   }
                 }}
                 onBlur={handleBlur}
-                className={`peer w-full pl-12 pr-12 py-3 border-2 rounded-lg outline-none transition-all
-                  ${errors.nip && touched.nip 
-                    ? 'border-red-400 focus:border-red-500' 
-                    : darkMode
-                    ? 'border-gray-600 bg-gray-800 text-gray-100 focus:border-indigo-400'
-                    : 'border-gray-200 focus:border-indigo-500'
-                  }
-                  placeholder-transparent`}
-                placeholder="NIP de Acceso"
+                placeholder="0000"
+                className={`input font-mono text-base font-semibold tracking-[0.25em] ${errors.nip && touched.nip ? 'is-invalid' : ''}`}
               />
-              <label className={`absolute left-11 -top-2.5 px-1 text-sm font-medium transition-all
-                peer-placeholder-shown:text-base peer-placeholder-shown:top-3
-                peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-indigo-600 ${
-                  darkMode ? 'bg-gray-900 text-gray-300 peer-placeholder-shown:text-gray-500' : 'bg-white text-gray-600 peer-placeholder-shown:text-gray-400'
-                }`}>
-                NIP de Acceso (4 dígitos) *
-              </label>
-              {/* Botón para regenerar NIP */}
               <button
                 type="button"
                 onClick={generateNewNip}
                 disabled={loadingNip}
-                className={`absolute right-3 top-3 p-1 rounded transition-colors ${
-                  darkMode 
-                    ? 'text-gray-400 hover:text-indigo-400 hover:bg-gray-700' 
-                    : 'text-gray-400 hover:text-indigo-600 hover:bg-gray-100'
-                }`}
+                className="btn btn-outline px-3 shrink-0"
                 title="Generar nuevo NIP"
+                aria-label="Generar nuevo NIP"
               >
-                <RefreshCw size={18} className={loadingNip ? 'animate-spin' : ''} />
+                <RefreshCw size={15} className={loadingNip ? 'animate-spin' : ''} />
               </button>
-              {errors.nip && touched.nip && (
-                <p className="mt-1 text-sm text-red-500 flex items-center gap-1">
-                  <AlertCircle size={14} /> {errors.nip}
-                </p>
-              )}
             </div>
+          </Field>
+        </div>
 
-            {/* Membresía (Opcional) */}
-            <div className="md:col-span-2 border-t pt-6 mt-2">
-              <h3 className={`text-lg font-semibold mb-4 ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>
-                Asignar Membresía (Opcional)
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="relative">
-                  <select
-                    value={selectedMembership}
-                    onChange={(e) => setSelectedMembership(e.target.value)}
-                    className={`w-full px-4 py-3 border-2 rounded-lg outline-none transition-all appearance-none ${
-                      darkMode 
-                        ? 'bg-gray-800 border-gray-600 text-gray-100 focus:border-indigo-400' 
-                        : 'bg-white border-gray-200 focus:border-indigo-500'
-                    }`}
-                  >
-                    <option value="">Sin Membresía</option>
-                    {memberships.map(m => (
-                      <option key={m.id} value={m.id}>
-                        {m.nombre} - ${m.precio} ({m.duracion_dias} días)
-                      </option>
-                    ))}
-                  </select>
-                  <label className={`absolute left-3 -top-2.5 px-1 text-sm font-medium bg-white text-indigo-600 ${
-                    darkMode ? 'bg-gray-900 text-indigo-400' : 'bg-white text-indigo-600'
-                  }`}>
-                    Seleccionar Plan
-                  </label>
-                </div>
+        {/* Membresía (Opcional) */}
+        <div className="pt-5 border-t border-line">
+          <p className="eyebrow mb-3">Membresía (opcional)</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Field label="Plan">
+              <select
+                value={selectedMembership}
+                onChange={(e) => setSelectedMembership(e.target.value)}
+                className="input"
+              >
+                <option value="">Sin membresía</option>
+                {memberships.map(m => (
+                  <option key={m.id} value={m.id}>
+                    {m.nombre} - ${m.precio} ({m.duracion_dias} días)
+                  </option>
+                ))}
+              </select>
+            </Field>
 
-                {selectedMembership && (
-                  <div className="relative">
-                    <input
-                      type="date"
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      className={`w-full px-4 py-3 border-2 rounded-lg outline-none transition-all ${
-                        darkMode 
-                          ? 'bg-gray-800 border-gray-600 text-gray-100 focus:border-indigo-400' 
-                          : 'bg-white border-gray-200 focus:border-indigo-500'
-                      }`}
-                    />
-                    <label className={`absolute left-3 -top-2.5 px-1 text-sm font-medium ${
-                      darkMode ? 'bg-gray-900 text-indigo-400' : 'bg-white text-indigo-600'
-                    }`}>
-                      Fecha de Inicio
-                    </label>
-                  </div>
-                )}
-              </div>
+            {selectedMembership && (
+              <Field label="Fecha de inicio">
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="input font-mono"
+                />
+              </Field>
+            )}
+          </div>
+        </div>
+
+        {/* Mensaje de error general */}
+        {errors.submit && (
+          <div className="flex items-start gap-2.5 p-3 rounded border border-bad/40 bg-bad/10 text-sm">
+            <AlertCircle size={16} className="text-bad shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-bad">Error al guardar</p>
+              <p className="text-ink-2 mt-0.5">{errors.submit}</p>
             </div>
           </div>
-
-          {/* Mensaje de error general */}
-          {errors.submit && (
-            <div className="mt-4 p-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-xl flex items-start gap-3">
-              <AlertCircle size={20} className="text-red-500 flex-shrink-0 mt-0.5" />
-              <div>
-                <p className="font-medium text-red-800 dark:text-red-200">Error al guardar</p>
-                <p className="text-sm text-red-600 dark:text-red-300 mt-1">{errors.submit}</p>
-              </div>
-            </div>
-          )}
-
-          {/* Footer */}
-          <div className="mt-8 flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className={`px-6 py-2 rounded-xl font-medium transition-colors ${
-                darkMode 
-                  ? 'text-gray-300 hover:bg-gray-800' 
-                  : 'text-gray-600 hover:bg-gray-100'
-              }`}
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="px-6 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-semibold hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl"
-            >
-              {initialData ? 'Guardar Cambios' : 'Crear Usuario'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        )}
+      </form>
+    </Modal>
   );
 }

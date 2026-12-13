@@ -1,32 +1,16 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useDarkMode } from '../context/ThemeContext';
-import { useAuth } from '../context/AuthContext';
-import { 
-  Users, 
-  CreditCard, 
-  TrendingUp, 
-  TrendingDown,
-  AlertTriangle,
-  CheckCircle,
-  Clock,
-  Calendar,
-  DollarSign,
-  UserPlus,
-  UserCheck,
-  UserX,
-  RefreshCw,
-  Filter,
-  ChevronDown,
-  Activity,
-  BarChart3,
-  Zap,
-  Timer,
-  LayoutGrid
-} from 'lucide-react';
+import { Users, RefreshCw } from 'lucide-react';
+import { Page, PageHeader, StatStrip, Badge, EmptyState, Spinner, initials } from '../components/ui';
+
+const FILTER_OPTIONS = [
+  { id: 'all', label: 'Todos' },
+  { id: 'active', label: 'Activa' },
+  { id: 'expiring', label: 'Por vencer' },
+  { id: 'expired', label: 'Vencida' },
+  { id: 'noMembership', label: 'Sin membresía' },
+];
 
 function DashboardPage() {
-  const { darkMode } = useDarkMode();
-  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
     totalUsers: 0,
@@ -45,15 +29,14 @@ function DashboardPage() {
     revenue: {
       today: 0,
       week: 0,
-      month: 0
-    }
+      month: 0,
+    },
   });
   const [users, setUsers] = useState([]);
   const [memberships, setMemberships] = useState([]);
   const [currentlyInGym, setCurrentlyInGym] = useState([]);
   const [checkinStats, setCheckinStats] = useState(null);
-  const [filter, setFilter] = useState('all'); // all, active, expiring, expired
-  const [dateFilter, setDateFilter] = useState('today'); // today, week, month
+  const [filter, setFilter] = useState('all'); // all, active, expiring, expired, noMembership
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
@@ -61,6 +44,7 @@ function DashboardPage() {
     // Actualizar cada 30 segundos
     const interval = setInterval(loadData, 30000);
     return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadData = async () => {
@@ -71,9 +55,9 @@ function DashboardPage() {
         window.electron.users.getAll(),
         window.electron.memberships.getAll(),
         window.electron.checkins.getCurrentlyInGym(),
-        window.electron.checkins.getStats('today')
+        window.electron.checkins.getStats('today'),
       ]);
-      
+
       setUsers(usersData);
       setMemberships(membershipsData);
       setCurrentlyInGym(inGymData);
@@ -96,41 +80,41 @@ function DashboardPage() {
     monthAgo.setMonth(monthAgo.getMonth() - 1);
 
     // Estadísticas de usuarios
-    const activeUsers = usersData.filter(u => u.activo);
-    const inactiveUsers = usersData.filter(u => !u.activo);
-    const usersWithMembership = usersData.filter(u => u.membership);
-    const usersWithoutMembership = usersData.filter(u => !u.membership);
+    const activeUsers = usersData.filter((u) => u.activo);
+    const inactiveUsers = usersData.filter((u) => !u.activo);
+    const usersWithMembership = usersData.filter((u) => u.membership);
+    const usersWithoutMembership = usersData.filter((u) => !u.membership);
 
     // Membresías por vencer
-    const expiringToday = usersData.filter(u => {
+    const expiringToday = usersData.filter((u) => {
       if (!u.membership) return false;
       const endDate = new Date(u.membership.endDate);
       return endDate.toDateString() === today.toDateString();
     });
 
-    const expiringSoon = usersData.filter(u => {
+    const expiringSoon = usersData.filter((u) => {
       if (!u.membership) return false;
       const daysRemaining = u.membership.daysRemaining;
       return daysRemaining > 0 && daysRemaining <= 7;
     });
 
-    const expiredMemberships = usersData.filter(u => {
+    const expiredMemberships = usersData.filter((u) => {
       if (!u.membership) return false;
       return u.membership.daysRemaining <= 0;
     });
 
     // Nuevos usuarios
-    const newUsersToday = usersData.filter(u => {
+    const newUsersToday = usersData.filter((u) => {
       const createdAt = new Date(u.createdAt);
       return createdAt >= today;
     });
 
-    const newUsersThisWeek = usersData.filter(u => {
+    const newUsersThisWeek = usersData.filter((u) => {
       const createdAt = new Date(u.createdAt);
       return createdAt >= weekAgo;
     });
 
-    const newUsersThisMonth = usersData.filter(u => {
+    const newUsersThisMonth = usersData.filter((u) => {
       const createdAt = new Date(u.createdAt);
       return createdAt >= monthAgo;
     });
@@ -140,9 +124,9 @@ function DashboardPage() {
     let revenueWeek = 0;
     let revenueMonth = 0;
 
-    usersData.forEach(u => {
+    usersData.forEach((u) => {
       if (u.membership) {
-        const membershipInfo = membershipsData.find(m => m.id === u.membership.id);
+        const membershipInfo = membershipsData.find((m) => m.id === u.membership.id);
         if (membershipInfo) {
           const startDate = new Date(u.membership.startDate);
           if (startDate >= today) revenueToday += membershipInfo.precio;
@@ -157,7 +141,7 @@ function DashboardPage() {
       activeUsers: activeUsers.length,
       inactiveUsers: inactiveUsers.length,
       totalMemberships: membershipsData.length,
-      activeMemberships: membershipsData.filter(m => m.activo).length,
+      activeMemberships: membershipsData.filter((m) => m.activo).length,
       usersWithMembership: usersWithMembership.length,
       usersWithoutMembership: usersWithoutMembership.length,
       expiringToday: expiringToday.length,
@@ -169,8 +153,8 @@ function DashboardPage() {
       revenue: {
         today: revenueToday,
         week: revenueWeek,
-        month: revenueMonth
-      }
+        month: revenueMonth,
+      },
     });
   };
 
@@ -180,16 +164,16 @@ function DashboardPage() {
 
     switch (filter) {
       case 'active':
-        filtered = users.filter(u => u.membership && u.membership.daysRemaining > 0);
+        filtered = users.filter((u) => u.membership && u.membership.daysRemaining > 0);
         break;
       case 'expiring':
-        filtered = users.filter(u => u.membership && u.membership.daysRemaining > 0 && u.membership.daysRemaining <= 7);
+        filtered = users.filter((u) => u.membership && u.membership.daysRemaining > 0 && u.membership.daysRemaining <= 7);
         break;
       case 'expired':
-        filtered = users.filter(u => u.membership && u.membership.daysRemaining <= 0);
+        filtered = users.filter((u) => u.membership && u.membership.daysRemaining <= 0);
         break;
       case 'noMembership':
-        filtered = users.filter(u => !u.membership);
+        filtered = users.filter((u) => !u.membership);
         break;
       default:
         filtered = users;
@@ -200,14 +184,14 @@ function DashboardPage() {
 
   // Memoized membership distribution para gráfico
   const membershipDistribution = useMemo(() => {
-    const activeMemberships = memberships.filter(m => m.activo);
-    const distribution = activeMemberships.map(membership => {
-      const usersWithThis = users.filter(u => u.membership?.id === membership.id).length;
+    const activeMemberships = memberships.filter((m) => m.activo);
+    const distribution = activeMemberships.map((membership) => {
+      const usersWithThis = users.filter((u) => u.membership?.id === membership.id).length;
       const percentage = stats.totalUsers > 0 ? (usersWithThis / stats.totalUsers) * 100 : 0;
       return {
         ...membership,
         userCount: usersWithThis,
-        percentage
+        percentage,
       };
     });
 
@@ -217,537 +201,356 @@ function DashboardPage() {
 
   // Calcular el máximo para las barras del gráfico
   const maxUsers = useMemo(() => {
-    const max = Math.max(...membershipDistribution.map(m => m.userCount), stats.usersWithoutMembership);
+    const max = Math.max(...membershipDistribution.map((m) => m.userCount), stats.usersWithoutMembership);
     return max || 1;
   }, [membershipDistribution, stats.usersWithoutMembership]);
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('es-MX', {
       style: 'currency',
-      currency: 'MXN'
+      currency: 'MXN',
     }).format(amount);
   };
 
   const formatDate = (dateString) => {
-    if (!dateString) return '-';
+    if (!dateString) return '—';
     return new Date(dateString).toLocaleDateString('es-MX', {
       day: '2-digit',
       month: 'short',
-      year: 'numeric'
+      year: 'numeric',
     });
   };
 
-  const StatCard = ({ title, value, icon: Icon, color, subValue, trend }) => (
-    <div className={`p-6 rounded-xl shadow-lg ${darkMode ? 'bg-gray-900' : 'bg-white'}`}>
-      <div className="flex items-center justify-between">
-        <div>
-          <p className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-            {title}
-          </p>
-          <p className={`text-3xl font-bold mt-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-            {value}
-          </p>
-          {subValue && (
-            <p className={`text-sm mt-1 flex items-center gap-1 ${
-              trend === 'up' ? 'text-green-500' : trend === 'down' ? 'text-red-500' : 'text-gray-500'
-            }`}>
-              {trend === 'up' && <TrendingUp size={14} />}
-              {trend === 'down' && <TrendingDown size={14} />}
-              {subValue}
-            </p>
-          )}
-        </div>
-        <div className={`p-4 rounded-full ${color}`}>
-          <Icon size={24} className="text-white" />
-        </div>
-      </div>
-    </div>
-  );
-
-  const AlertCard = ({ title, count, icon: Icon, color, bgColor }) => (
-    <div className={`p-4 rounded-xl flex items-center gap-4 ${bgColor}`}>
-      <div className={`p-3 rounded-full ${color}`}>
-        <Icon size={20} className="text-white" />
-      </div>
-      <div>
-        <p className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{count}</p>
-        <p className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{title}</p>
-      </div>
-    </div>
-  );
-
   if (loading) {
     return (
-      <div className={`flex items-center justify-center h-full ${darkMode ? 'bg-gray-800' : 'bg-gray-100'}`}>
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-500"></div>
-      </div>
+      <Page>
+        <div className="flex items-center justify-center min-h-[60vh] text-muted">
+          <Spinner size={24} />
+        </div>
+      </Page>
     );
   }
 
+  const withoutMembershipPct =
+    stats.totalUsers > 0 ? ((stats.usersWithoutMembership / stats.totalUsers) * 100).toFixed(1) : '0.0';
+  const withoutMembershipWidth = maxUsers > 0 ? (stats.usersWithoutMembership / maxUsers) * 100 : 0;
+
   return (
-    <div className={`min-h-screen ${darkMode ? 'bg-gray-800' : 'bg-gradient-to-br from-gray-50 to-gray-100'}`}>
-      {/* Header */}
-      <div className={`shadow-sm border-b ${
-        darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-200'
-      }`}>
-        <div className="max-w-7xl mx-auto px-6 py-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 
-                flex items-center justify-center shadow-lg">
-                <LayoutGrid size={28} className="text-white" />
-              </div>
-              <div>
-                <h1 className={`text-3xl font-bold ${darkMode ? 'text-gray-100' : 'text-gray-800'}`}>Dashboard</h1>
-                <p className={`mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                  {stats.totalUsers} {stats.totalUsers === 1 ? 'usuario activo' : 'usuarios activos'} en el sistema
-                </p>
-              </div>
-            </div>
-            
-            <button
-              onClick={loadData}
-              disabled={isRefreshing}
-              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 
-                text-white rounded-xl font-semibold hover:from-indigo-700 hover:to-purple-700 
-                transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-            >
-              <RefreshCw size={20} className={isRefreshing ? 'animate-spin' : ''} />
-              <span>{isRefreshing ? 'Actualizando...' : 'Actualizar'}</span>
-            </button>
-          </div>
-        </div>
-      </div>
+    <Page>
+      <PageHeader
+        eyebrow="Operación"
+        title="Dashboard"
+        description={`${stats.totalUsers} ${stats.totalUsers === 1 ? 'usuario registrado' : 'usuarios registrados'} · ${stats.activeUsers} activos`}
+        actions={
+          <button onClick={loadData} disabled={isRefreshing} className="btn btn-outline">
+            <RefreshCw size={15} className={isRefreshing ? 'animate-spin' : ''} />
+            <span>{isRefreshing ? 'Actualizando…' : 'Actualizar'}</span>
+          </button>
+        }
+      />
 
-      {/* Contenido principal */}
-      <div className="max-w-7xl mx-auto px-6 py-8">
       {/* Estadísticas principales */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        <StatCard
-          title="Total Usuarios"
-          value={stats.totalUsers}
-          icon={Users}
-          color="bg-blue-500"
-          subValue={`+${stats.newUsersThisMonth} este mes`}
-          trend="up"
-        />
-        <StatCard
-          title="Membresías Activas"
-          value={stats.usersWithMembership}
-          icon={CreditCard}
-          color="bg-green-500"
-          subValue={`${stats.usersWithoutMembership} sin membresía`}
-        />
-        <StatCard
-          title="Por Vencer (7 días)"
-          value={stats.expiringSoon}
-          icon={AlertTriangle}
-          color="bg-yellow-500"
-          subValue={`${stats.expiringToday} vencen hoy`}
-          trend={stats.expiringSoon > 0 ? 'down' : undefined}
-        />
-        <StatCard
-          title="Ingresos del Mes"
-          value={formatCurrency(stats.revenue.month)}
-          icon={DollarSign}
-          color="bg-purple-500"
-          subValue={`${formatCurrency(stats.revenue.today)} hoy`}
-          trend="up"
-        />
-      </div>
+      <StatStrip
+        className="mb-6"
+        items={[
+          {
+            label: 'Total usuarios',
+            value: stats.totalUsers,
+            hint: `+${stats.newUsersThisMonth} este mes`,
+          },
+          {
+            label: 'Membresías activas',
+            value: stats.usersWithMembership,
+            tone: 'ok',
+            hint: `${stats.usersWithoutMembership} sin membresía`,
+          },
+          {
+            label: 'Por vencer (7 días)',
+            value: stats.expiringSoon,
+            tone: stats.expiringSoon > 0 ? 'warn' : undefined,
+            hint: `${stats.expiringToday} vencen hoy`,
+          },
+          {
+            label: 'Ingresos del mes',
+            value: formatCurrency(stats.revenue.month),
+            tone: 'accent',
+            hint: `${formatCurrency(stats.revenue.today)} hoy`,
+          },
+        ]}
+      />
 
-      {/* Alertas y resumen rápido */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        {/* Alertas */}
-        <div className={`col-span-1 p-6 rounded-xl shadow-lg ${darkMode ? 'bg-gray-900' : 'bg-white'}`}>
-          <h2 className={`text-lg font-semibold mb-4 flex items-center gap-2 ${darkMode ? 'text-white' : 'text-gray-800'}`}>
-            <Activity size={20} />
-            Resumen del Día
-          </h2>
-          <div className="space-y-3">
-            <AlertCard
-              title="Vencen Hoy"
-              count={stats.expiringToday}
-              icon={Clock}
-              color="bg-orange-500"
-              bgColor={darkMode ? 'bg-orange-900/30' : 'bg-orange-50'}
-            />
-            <AlertCard
-              title="Membresías Vencidas"
-              count={stats.expiredMemberships}
-              icon={UserX}
-              color="bg-red-500"
-              bgColor={darkMode ? 'bg-red-900/30' : 'bg-red-50'}
-            />
-            <AlertCard
-              title="Nuevos Hoy"
-              count={stats.newUsersToday}
-              icon={UserPlus}
-              color="bg-green-500"
-              bgColor={darkMode ? 'bg-green-900/30' : 'bg-green-50'}
-            />
-            <AlertCard
-              title="Usuarios Activos"
-              count={stats.activeUsers}
-              icon={UserCheck}
-              color="bg-blue-500"
-              bgColor={darkMode ? 'bg-blue-900/30' : 'bg-blue-50'}
-            />
+      {/* Resumen del día + Distribución de membresías */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+        <section className="lg:col-span-4 panel overflow-hidden flex flex-col">
+          <div className="panel-head">
+            <h2 className="panel-title">Resumen del día</h2>
           </div>
-        </div>
+          <dl className="divide-y divide-line flex-1">
+            <div className="flex items-baseline justify-between px-4 py-3.5">
+              <dt className="text-sm text-ink-2">Vencen hoy</dt>
+              <dd className={`font-display num text-2xl ${stats.expiringToday > 0 ? 'text-warn' : 'text-ink'}`}>
+                {stats.expiringToday}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between px-4 py-3.5">
+              <dt className="text-sm text-ink-2">Membresías vencidas</dt>
+              <dd className={`font-display num text-2xl ${stats.expiredMemberships > 0 ? 'text-bad' : 'text-ink'}`}>
+                {stats.expiredMemberships}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between px-4 py-3.5">
+              <dt className="text-sm text-ink-2">Nuevos hoy</dt>
+              <dd className={`font-display num text-2xl ${stats.newUsersToday > 0 ? 'text-ok' : 'text-ink'}`}>
+                {stats.newUsersToday}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between px-4 py-3.5">
+              <dt className="text-sm text-ink-2">Usuarios activos</dt>
+              <dd className="font-display num text-2xl text-ink">{stats.activeUsers}</dd>
+            </div>
+          </dl>
+        </section>
 
-        {/* Gráfico de membresías (representación visual simple) */}
-        <div className={`col-span-2 p-6 rounded-xl shadow-lg ${darkMode ? 'bg-gray-900' : 'bg-white'}`}>
-          <h2 className={`text-lg font-semibold mb-4 flex items-center gap-2 ${darkMode ? 'text-white' : 'text-gray-800'}`}>
-            <BarChart3 size={20} />
-            Distribución de Membresías
-          </h2>
-          
-          {/* Gráfico de barras horizontal mejorado */}
-          <div className="space-y-4">
+        <section className="lg:col-span-8 panel overflow-hidden flex flex-col">
+          <div className="panel-head">
+            <h2 className="panel-title">Distribución de membresías</h2>
+            <span className="font-mono text-xs text-muted num">{stats.totalUsers} usuarios</span>
+          </div>
+
+          <div className="p-5 flex-1 space-y-4">
             {membershipDistribution.map((membership, index) => {
               const barWidth = maxUsers > 0 ? (membership.userCount / maxUsers) * 100 : 0;
-              const colors = [
-                'from-indigo-500 to-purple-500',
-                'from-emerald-500 to-teal-500',
-                'from-orange-500 to-amber-500',
-                'from-pink-500 to-rose-500',
-                'from-cyan-500 to-blue-500'
-              ];
-              
               return (
-                <div key={membership.id} className="group">
-                  <div className="flex justify-between mb-1">
-                    <span className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                      {membership.nombre}
-                    </span>
-                    <span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                      {membership.userCount} usuarios ({membership.percentage.toFixed(1)}%)
+                <div key={membership.id}>
+                  <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                    <span className="text-sm font-medium text-ink truncate">{membership.nombre}</span>
+                    <span className="font-mono text-xs text-muted num shrink-0">
+                      {membership.userCount} ({membership.percentage.toFixed(1)}%)
                     </span>
                   </div>
-                  <div className={`w-full h-4 rounded-full overflow-hidden ${darkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
+                  <div className="w-full h-2.5 rounded bg-surface-2 overflow-hidden">
                     <div
-                      className={`h-4 rounded-full bg-gradient-to-r ${colors[index % colors.length]} transition-all duration-700 ease-out group-hover:opacity-80`}
-                      style={{ 
-                        width: `${barWidth}%`,
-                        animation: 'progress-bar 1s ease-out'
-                      }}
-                    ></div>
+                      className={`h-full rounded transition-all duration-300 ${index === 0 ? 'bg-accent' : 'bg-ink'}`}
+                      style={{ width: `${barWidth}%` }}
+                    />
                   </div>
                 </div>
               );
             })}
 
-            {/* Sin membresía */}
-            <div className="group">
-              <div className="flex justify-between mb-1">
-                <span className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                  Sin Membresía
-                </span>
-                <span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                  {stats.usersWithoutMembership} usuarios ({stats.totalUsers > 0 ? ((stats.usersWithoutMembership / stats.totalUsers) * 100).toFixed(1) : 0}%)
+            <div>
+              <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                <span className="text-sm font-medium text-ink-2">Sin membresía</span>
+                <span className="font-mono text-xs text-muted num shrink-0">
+                  {stats.usersWithoutMembership} ({withoutMembershipPct}%)
                 </span>
               </div>
-              <div className={`w-full h-4 rounded-full overflow-hidden ${darkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
+              <div className="w-full h-2.5 rounded bg-surface-2 overflow-hidden">
                 <div
-                  className="h-4 rounded-full bg-gray-400 transition-all duration-700 ease-out group-hover:opacity-80"
-                  style={{ 
-                    width: `${maxUsers > 0 ? (stats.usersWithoutMembership / maxUsers) * 100 : 0}%`,
-                    animation: 'progress-bar 1s ease-out'
-                  }}
-                ></div>
+                  className="h-full rounded bg-muted transition-all duration-300"
+                  style={{ width: `${withoutMembershipWidth}%` }}
+                />
               </div>
             </div>
           </div>
 
-          {/* Estadísticas de ingresos */}
-          <div className="mt-6 grid grid-cols-3 gap-4">
-            <div className={`p-4 rounded-lg ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
-              <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Hoy</p>
-              <p className={`text-lg font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                {formatCurrency(stats.revenue.today)}
-              </p>
+          <div className="grid grid-cols-3 divide-x divide-line border-t border-line bg-bg">
+            <div className="px-4 py-3.5">
+              <p className="eyebrow">Ingresos hoy</p>
+              <p className="font-display num text-2xl text-ink mt-1">{formatCurrency(stats.revenue.today)}</p>
             </div>
-            <div className={`p-4 rounded-lg ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
-              <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Esta Semana</p>
-              <p className={`text-lg font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                {formatCurrency(stats.revenue.week)}
-              </p>
+            <div className="px-4 py-3.5">
+              <p className="eyebrow">Esta semana</p>
+              <p className="font-display num text-2xl text-ink mt-1">{formatCurrency(stats.revenue.week)}</p>
             </div>
-            <div className={`p-4 rounded-lg ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
-              <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Este Mes</p>
-              <p className={`text-lg font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                {formatCurrency(stats.revenue.month)}
-              </p>
+            <div className="px-4 py-3.5">
+              <p className="eyebrow">Este mes</p>
+              <p className="font-display num text-2xl text-ink mt-1">{formatCurrency(stats.revenue.month)}</p>
             </div>
           </div>
-        </div>
+        </section>
       </div>
 
       {/* Usuarios actualmente en el gym + Estadísticas de asistencia */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        {/* Usuarios en el gym */}
-        <div className={`rounded-xl shadow-lg overflow-hidden ${darkMode ? 'bg-gray-900' : 'bg-white'}`}>
-          <div className={`p-4 border-b flex items-center justify-between ${
-            darkMode ? 'border-gray-700' : 'border-gray-200'
-          }`}>
-            <h3 className={`font-semibold flex items-center gap-2 ${
-              darkMode ? 'text-white' : 'text-gray-800'
-            }`}>
-              <Zap className="text-green-500" size={20} />
-              En el gimnasio ahora
-            </h3>
-            <span className="bg-green-500 text-white text-xs px-2 py-1 rounded-full animate-pulse">
-              {currentlyInGym.length}
-            </span>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+        <section className="lg:col-span-4 panel overflow-hidden">
+          <div className="panel-head">
+            <h3 className="panel-title">En el gimnasio ahora</h3>
+            <Badge tone={currentlyInGym.length > 0 ? 'ok' : undefined}>{currentlyInGym.length}</Badge>
           </div>
-          
-          <div className="max-h-[250px] overflow-y-auto">
+
+          <div className="max-h-[260px] overflow-y-auto">
             {currentlyInGym.length === 0 ? (
-              <div className="p-6 text-center">
-                <Users className={`mx-auto mb-2 ${darkMode ? 'text-gray-600' : 'text-gray-300'}`} size={40} />
-                <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                  No hay nadie en el gym
-                </p>
-              </div>
+              <EmptyState icon={Users} title="Nadie dentro" text="No hay usuarios en el gimnasio." />
             ) : (
-              <div className={`divide-y ${darkMode ? 'divide-gray-700' : 'divide-gray-200'}`}>
+              <ul className="divide-y divide-line">
                 {currentlyInGym.slice(0, 5).map((person) => (
-                  <div 
-                    key={person.id}
-                    className={`p-3 hover:bg-opacity-50 transition-colors ${
-                      darkMode ? 'hover:bg-gray-800' : 'hover:bg-gray-50'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${
-                        darkMode ? 'bg-green-900 text-green-300' : 'bg-green-100 text-green-600'
-                      }`}>
-                        {person.userName.split(' ').map(n => n[0]).slice(0, 2).join('')}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className={`font-medium text-sm truncate ${
-                          darkMode ? 'text-white' : 'text-gray-900'
-                        }`}>
-                          {person.userName}
-                        </p>
-                        <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                          {person.minutesInGym < 60 
-                            ? `${person.minutesInGym} min`
-                            : `${Math.floor(person.minutesInGym / 60)}h ${person.minutesInGym % 60}m`
-                          }
-                        </p>
-                      </div>
+                  <li key={person.id} className="flex items-center gap-3 px-4 py-3">
+                    <span className="avatar">{initials(person.userName)}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-sm text-ink truncate">{person.userName}</p>
                     </div>
-                  </div>
+                    <span className="font-mono text-xs text-muted num shrink-0">
+                      {person.minutesInGym < 60
+                        ? `${person.minutesInGym} min`
+                        : `${Math.floor(person.minutesInGym / 60)}h ${person.minutesInGym % 60}m`}
+                    </span>
+                  </li>
                 ))}
                 {currentlyInGym.length > 5 && (
-                  <div className={`p-3 text-center ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                    <span className="text-xs">+{currentlyInGym.length - 5} más</span>
-                  </div>
+                  <li className="px-4 py-2.5 text-center text-xs text-muted num">
+                    +{currentlyInGym.length - 5} más
+                  </li>
                 )}
-              </div>
+              </ul>
             )}
           </div>
-        </div>
+        </section>
 
-        {/* Estadísticas de asistencia */}
-        <div className={`col-span-2 rounded-xl shadow-lg overflow-hidden ${darkMode ? 'bg-gray-900' : 'bg-white'}`}>
-          <div className={`p-4 border-b ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-            <h3 className={`font-semibold flex items-center gap-2 ${
-              darkMode ? 'text-white' : 'text-gray-800'
-            }`}>
-              <Timer size={20} className="text-blue-500" />
-              Asistencia de Hoy
-            </h3>
+        <section className="lg:col-span-8 panel overflow-hidden flex flex-col">
+          <div className="panel-head">
+            <h3 className="panel-title">Asistencia de hoy</h3>
           </div>
-          
-          <div className="p-4">
-            <div className="grid grid-cols-4 gap-4">
-              <div className={`p-4 rounded-xl text-center ${darkMode ? 'bg-gray-800' : 'bg-blue-50'}`}>
-                <p className={`text-3xl font-bold ${darkMode ? 'text-blue-400' : 'text-blue-600'}`}>
-                  {checkinStats?.totalCheckins || 0}
-                </p>
-                <p className={`text-xs mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                  Check-ins totales
-                </p>
-              </div>
-              <div className={`p-4 rounded-xl text-center ${darkMode ? 'bg-gray-800' : 'bg-green-50'}`}>
-                <p className={`text-3xl font-bold ${darkMode ? 'text-green-400' : 'text-green-600'}`}>
-                  {checkinStats?.uniqueUsers || 0}
-                </p>
-                <p className={`text-xs mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                  Usuarios únicos
-                </p>
-              </div>
-              <div className={`p-4 rounded-xl text-center ${darkMode ? 'bg-gray-800' : 'bg-purple-50'}`}>
-                <p className={`text-3xl font-bold ${darkMode ? 'text-purple-400' : 'text-purple-600'}`}>
-                  {checkinStats?.avgDurationMinutes || 0}
-                </p>
-                <p className={`text-xs mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                  Min. promedio
-                </p>
-              </div>
-              <div className={`p-4 rounded-xl text-center ${darkMode ? 'bg-gray-800' : 'bg-amber-50'}`}>
-                <p className={`text-3xl font-bold ${darkMode ? 'text-amber-400' : 'text-amber-600'}`}>
-                  {currentlyInGym.length}
-                </p>
-                <p className={`text-xs mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                  Ahora en gym
-                </p>
-              </div>
-            </div>
 
-            {/* Horas pico */}
-            {checkinStats?.peakHours?.length > 0 && (
-              <div className="mt-4">
-                <p className={`text-xs font-medium mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Horas más populares hoy:
-                </p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-line border-b border-line">
+            <div className="px-4 py-4">
+              <p className="eyebrow">Check-ins totales</p>
+              <p className="font-display num text-[32px] text-ink mt-1.5">{checkinStats?.totalCheckins || 0}</p>
+            </div>
+            <div className="px-4 py-4">
+              <p className="eyebrow">Usuarios únicos</p>
+              <p className="font-display num text-[32px] text-ink mt-1.5">{checkinStats?.uniqueUsers || 0}</p>
+            </div>
+            <div className="px-4 py-4">
+              <p className="eyebrow">Min. promedio</p>
+              <p className="font-display num text-[32px] text-ink mt-1.5">{checkinStats?.avgDurationMinutes || 0}</p>
+            </div>
+            <div className="px-4 py-4">
+              <p className="eyebrow">Ahora en gym</p>
+              <p
+                className={`font-display num text-[32px] mt-1.5 ${
+                  currentlyInGym.length > 0 ? 'text-ok' : 'text-ink'
+                }`}
+              >
+                {currentlyInGym.length}
+              </p>
+            </div>
+          </div>
+
+          <div className="p-5 flex-1">
+            {checkinStats?.peakHours?.length > 0 ? (
+              <>
+                <p className="eyebrow mb-3">Horas más populares hoy</p>
                 <div className="flex flex-wrap gap-2">
                   {checkinStats.peakHours.map((peak, idx) => (
-                    <span 
+                    <Badge
                       key={idx}
-                      className={`px-3 py-1 rounded-full text-sm font-medium ${
-                        idx === 0 
-                          ? 'bg-green-100 text-green-700'
-                          : darkMode ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-600'
-                      }`}
+                      dot={false}
+                      tone={idx === 0 ? 'accent' : undefined}
+                      className="font-mono num"
                     >
                       {peak.hour} ({peak.count})
-                    </span>
+                    </Badge>
                   ))}
                 </div>
-              </div>
+              </>
+            ) : (
+              <p className="text-sm text-muted">Sin horas pico registradas hoy.</p>
             )}
           </div>
-        </div>
+        </section>
       </div>
 
       {/* Tabla de usuarios recientes */}
-      <div className={`rounded-xl shadow-lg overflow-hidden ${darkMode ? 'bg-gray-900' : 'bg-white'}`}>
-        <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex justify-between items-center">
-            <h2 className={`text-lg font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>
-              Usuarios
-            </h2>
-            <div className="flex items-center gap-3">
-              <div className="relative">
-                <select
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
-                  className={`appearance-none pl-4 pr-10 py-2 rounded-lg border text-sm focus:ring-2 focus:ring-indigo-500 ${
-                    darkMode 
-                      ? 'bg-gray-800 border-gray-700 text-white' 
-                      : 'bg-gray-50 border-gray-300 text-gray-900'
-                  }`}
-                >
-                  <option value="all">Todos</option>
-                  <option value="active">Con Membresía Activa</option>
-                  <option value="expiring">Por Vencer</option>
-                  <option value="expired">Membresía Vencida</option>
-                  <option value="noMembership">Sin Membresía</option>
-                </select>
-                <ChevronDown size={16} className={`absolute right-3 top-1/2 -translate-y-1/2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`} />
-              </div>
-            </div>
+      <section className="panel overflow-hidden">
+        <div className="panel-head flex-wrap">
+          <h2 className="panel-title">Usuarios</h2>
+          <div className="tabs" role="tablist" aria-label="Filtrar usuarios">
+            {FILTER_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                role="tab"
+                aria-selected={filter === opt.id}
+                onClick={() => setFilter(opt.id)}
+                className={`tab ${filter === opt.id ? 'is-active' : ''}`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className={darkMode ? 'bg-gray-800' : 'bg-gray-50'}>
+          <table className="tbl">
+            <thead>
               <tr>
-                <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Usuario
-                </th>
-                <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Membresía
-                </th>
-                <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Estado
-                </th>
-                <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Vencimiento
-                </th>
-                <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Días Restantes
-                </th>
+                <th>Usuario</th>
+                <th>Membresía</th>
+                <th>Estado</th>
+                <th>Vencimiento</th>
+                <th>Días restantes</th>
               </tr>
             </thead>
-            <tbody className={`divide-y ${darkMode ? 'divide-gray-700' : 'divide-gray-200'}`}>
+            <tbody>
               {filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-6 py-8 text-center">
-                    <p className={darkMode ? 'text-gray-400' : 'text-gray-500'}>
-                      No hay usuarios que coincidan con el filtro
-                    </p>
+                  <td colSpan="5" className="text-center py-10 text-muted">
+                    No hay usuarios que coincidan con el filtro.
                   </td>
                 </tr>
               ) : (
                 filteredUsers.map((userItem) => (
-                  <tr key={userItem.id} className={`${darkMode ? 'hover:bg-gray-800' : 'hover:bg-gray-50'} transition-colors`}>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
-                          darkMode ? 'bg-indigo-900 text-indigo-300' : 'bg-indigo-100 text-indigo-600'
-                        }`}>
-                          {userItem.nombre?.charAt(0)}{userItem.apellidoPaterno?.charAt(0)}
-                        </div>
-                        <div className="ml-3">
-                          <p className={`font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+                  <tr key={userItem.id}>
+                    <td>
+                      <div className="flex items-center gap-3">
+                        <span className="avatar">
+                          {initials(`${userItem.nombre || ''} ${userItem.apellidoPaterno || ''}`)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-medium text-ink truncate">
                             {userItem.nombre} {userItem.apellidoPaterno}
                           </p>
-                          <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                            {userItem.correo}
-                          </p>
+                          <p className="text-xs text-muted truncate">{userItem.correo}</p>
                         </div>
                       </div>
                     </td>
-                    <td className={`px-6 py-4 whitespace-nowrap ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                      {userItem.membership?.nombre || (
-                        <span className="text-gray-400 italic">Sin membresía</span>
-                      )}
+                    <td className="text-ink-2">
+                      {userItem.membership?.nombre || <span className="text-muted">Sin membresía</span>}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td>
                       {userItem.membership ? (
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          userItem.membership.daysRemaining > 7
-                            ? 'bg-green-100 text-green-800'
-                            : userItem.membership.daysRemaining > 0
-                            ? 'bg-yellow-100 text-yellow-800'
-                            : 'bg-red-100 text-red-800'
-                        }`}>
-                          {userItem.membership.daysRemaining > 7
-                            ? 'Activa'
-                            : userItem.membership.daysRemaining > 0
-                            ? 'Por vencer'
-                            : 'Vencida'}
-                        </span>
+                        userItem.membership.daysRemaining > 7 ? (
+                          <Badge tone="ok">Activa</Badge>
+                        ) : userItem.membership.daysRemaining > 0 ? (
+                          <Badge tone="warn">Por vencer</Badge>
+                        ) : (
+                          <Badge tone="bad">Vencida</Badge>
+                        )
                       ) : (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                          Pendiente
-                        </span>
+                        <Badge>Pendiente</Badge>
                       )}
                     </td>
-                    <td className={`px-6 py-4 whitespace-nowrap text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                      {userItem.membership ? formatDate(userItem.membership.endDate) : '-'}
+                    <td className="font-mono text-xs text-ink-2">
+                      {userItem.membership ? formatDate(userItem.membership.endDate) : '—'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td>
                       {userItem.membership ? (
-                        <span className={`font-medium ${
-                          userItem.membership.daysRemaining > 7
-                            ? 'text-green-500'
-                            : userItem.membership.daysRemaining > 0
-                            ? 'text-yellow-500'
-                            : 'text-red-500'
-                        }`}>
-                          {userItem.membership.daysRemaining > 0 
+                        <span
+                          className={`font-mono num font-medium ${
+                            userItem.membership.daysRemaining > 7
+                              ? 'text-ok'
+                              : userItem.membership.daysRemaining > 0
+                                ? 'text-warn'
+                                : 'text-bad'
+                          }`}
+                        >
+                          {userItem.membership.daysRemaining > 0
                             ? `${userItem.membership.daysRemaining} días`
                             : 'Vencida'}
                         </span>
                       ) : (
-                        <span className="text-gray-400">-</span>
+                        <span className="text-muted">—</span>
                       )}
                     </td>
                   </tr>
@@ -758,15 +561,12 @@ function DashboardPage() {
         </div>
 
         {filteredUsers.length > 0 && (
-          <div className={`px-6 py-3 border-t ${darkMode ? 'border-gray-700 bg-gray-800' : 'border-gray-200 bg-gray-50'}`}>
-            <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-              Mostrando {filteredUsers.length} de {users.length} usuarios
-            </p>
+          <div className="px-4 py-3 border-t border-line bg-bg text-xs text-muted num">
+            Mostrando {filteredUsers.length} de {users.length} usuarios
           </div>
         )}
-      </div>
-      </div>
-    </div>
+      </section>
+    </Page>
   );
 }
 

@@ -1,218 +1,129 @@
-import { Mail, Phone, Edit2, Ban, CheckCircle, PhoneCall } from 'lucide-react';
-import { useDarkMode } from '../context/ThemeContext';
+import { Mail, Phone, Edit2, Ban, CheckCircle, PhoneCall, PlusCircle } from 'lucide-react';
+import { Badge, EmptyState, initials } from './ui';
 
 export default function UserTable({ users, onEdit, onToggleActive, onRenewMembership }) {
-  const { darkMode } = useDarkMode();
-  
   return (
-    <div className={`rounded-xl shadow-sm border overflow-hidden ${
-      darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-200'
-    }`}>
+    <div className="panel overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full">
+        <table className="tbl">
           <thead>
-            <tr className={`border-b ${
-              darkMode 
-                ? 'bg-gradient-to-r from-gray-800 to-gray-800 border-gray-700' 
-                : 'bg-gradient-to-r from-indigo-50 to-purple-50 border-gray-200'
-            }`}>
-              <th className={`px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider ${
-                darkMode ? 'text-gray-300' : 'text-gray-700'
-              }`}>
-                Usuario
-              </th>
-              <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider hidden sm:table-cell">
-                Contacto
-              </th>
-              <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider hidden md:table-cell">
-                Emergencia
-              </th>
-              <th className={`px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider ${
-                darkMode ? 'text-gray-300' : 'text-gray-700'
-              }`}>
-                Membresía
-              </th>
-              <th className={`px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider ${
-                darkMode ? 'text-gray-300' : 'text-gray-700'
-              }`}>
-                Estado
-              </th>
-              <th className="px-6 py-4 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                Acciones
-              </th>
+            <tr>
+              <th>Usuario</th>
+              <th className="hidden sm:table-cell">Contacto</th>
+              <th className="hidden md:table-cell">Emergencia</th>
+              <th>Membresía</th>
+              <th>Estado</th>
+              <th className="text-right">Acciones</th>
             </tr>
           </thead>
-          <tbody className={`divide-y ${darkMode ? 'divide-gray-700' : 'divide-gray-200'}`}>
-            {users.map((user, index) => {
-              // Generar iniciales
-              const initials = ((user.nombre?.charAt(0) || '') + (user.apellidoPaterno?.charAt(0) || '')).toUpperCase();
-              
-              // Colores para avatares
-              const avatarColors = [
-                'bg-gradient-to-br from-indigo-500 to-purple-500',
-                'bg-gradient-to-br from-pink-500 to-rose-500',
-                'bg-gradient-to-br from-cyan-500 to-blue-500',
-                'bg-gradient-to-br from-emerald-500 to-teal-500',
-                'bg-gradient-to-br from-amber-500 to-orange-500',
-              ];
-              const colorIndex = (user.nombre?.charCodeAt(0) || 0) % avatarColors.length;
+          <tbody>
+            {users.map((user) => {
+              const fullName = `${user.nombre || ''} ${user.apellidoPaterno || ''} ${user.apellidoMaterno || ''}`.trim();
+              const days = user.membership?.daysRemaining;
+              const daysTone =
+                days > 7 ? 'text-ok' : days > 3 ? 'text-warn' : days > 0 ? 'text-bad' : 'text-muted';
 
               return (
-                <tr 
-                  key={user.id} 
-                  className={`transition-colors group ${!user.activo ? 'opacity-50' : ''} ${
-                    darkMode ? 'hover:bg-gray-800' : 'hover:bg-gray-50'
-                  }`}
-                >
+                <tr key={user.id} className={!user.activo ? 'opacity-55' : ''}>
                   {/* Usuario */}
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td className="whitespace-nowrap">
                     <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-full ${avatarColors[colorIndex]} 
-                        flex items-center justify-center text-white text-sm font-bold shadow-sm
-                        ${!user.activo ? 'grayscale' : ''}`}>
-                        {initials}
-                      </div>
-                      <div>
-                        <div className={`font-semibold ${darkMode ? 'text-gray-100' : 'text-gray-900'}`}>
-                          {user.nombre} {user.apellidoPaterno} {user.apellidoMaterno}
-                        </div>
+                      <span className="avatar">
+                        {initials(`${user.nombre || ''} ${user.apellidoPaterno || ''}`)}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-medium text-ink truncate">{fullName}</p>
+                        <p className="text-[11px] text-muted font-mono">
+                          NIP {user.nip || '—'}
+                        </p>
                       </div>
                     </div>
                   </td>
 
-                  {/* Contacto - Oculto en móviles muy pequeños */}
-                  <td className="px-6 py-4 hidden sm:table-cell">
-                    <div className="space-y-1">
-                      <div className={`flex items-center gap-2 text-sm ${
-                        darkMode ? 'text-gray-400' : 'text-gray-600'
-                      }`}>
-                        <Mail size={14} className="text-indigo-500 flex-shrink-0" />
-                        <span className="truncate max-w-[150px]">{user.correo}</span>
+                  {/* Contacto */}
+                  <td className="hidden sm:table-cell">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-1.5 text-xs text-ink-2">
+                        <Mail size={13} className="text-muted shrink-0" />
+                        <span className="truncate max-w-[190px]">{user.correo}</span>
                       </div>
-                      <div className={`flex items-center gap-2 text-sm ${
-                        darkMode ? 'text-gray-400' : 'text-gray-600'
-                      }`}>
-                        <Phone size={14} className="text-indigo-500 flex-shrink-0" />
+                      <div className="flex items-center gap-1.5 text-xs text-muted font-mono">
+                        <Phone size={13} className="text-muted shrink-0" />
                         <span>{user.telefono}</span>
                       </div>
                     </div>
                   </td>
 
-                  {/* Emergencia - Oculto en tablets y móviles */}
-                  <td className="px-6 py-4 whitespace-nowrap hidden md:table-cell">
+                  {/* Emergencia */}
+                  <td className="whitespace-nowrap hidden md:table-cell">
                     {user.telefonoEmergencia ? (
-                      <div className={`flex items-center gap-2 text-sm ${
-                        darkMode ? 'text-gray-400' : 'text-gray-600'
-                      }`}>
-                        <PhoneCall size={14} className="text-red-500 flex-shrink-0" />
+                      <div className="flex items-center gap-1.5 text-xs text-ink-2 font-mono">
+                        <PhoneCall size={13} className="text-muted shrink-0" />
                         <span>{user.telefonoEmergencia}</span>
                       </div>
                     ) : (
-                      <span className="text-sm text-gray-400">—</span>
+                      <span className="text-muted">—</span>
                     )}
                   </td>
 
                   {/* Membresía */}
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td className="whitespace-nowrap">
                     {user.membership ? (
                       <div>
-                        <div className={`text-sm font-medium ${darkMode ? 'text-gray-200' : 'text-gray-900'}`}>
-                          {user.membership.nombre}
-                        </div>
-                        <div className={`text-xs font-medium ${
-                          user.membership.daysRemaining > 7
-                            ? 'text-emerald-500'
-                            : user.membership.daysRemaining > 3
-                            ? 'text-yellow-500'
-                            : user.membership.daysRemaining > 0
-                            ? 'text-red-500'
-                            : 'text-gray-500'
-                        }`}>
-                          {user.membership.daysRemaining > 0 
-                            ? `${user.membership.daysRemaining} días`
-                            : `Vencida hace ${Math.abs(user.membership.daysRemaining)} días`
-                          }
-                        </div>
+                        <p className="font-medium text-ink">{user.membership.nombre}</p>
+                        <p className={`text-xs font-medium num ${daysTone}`}>
+                          {days > 0
+                            ? `${days} ${days === 1 ? 'día' : 'días'}`
+                            : `Vencida hace ${Math.abs(days)} ${Math.abs(days) === 1 ? 'día' : 'días'}`}
+                        </p>
                       </div>
                     ) : (
-                      <span className={`text-sm ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>
-                        Sin membresía
-                      </span>
+                      <Badge dot={false}>Sin membresía</Badge>
                     )}
                   </td>
 
                   {/* Estado */}
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td className="whitespace-nowrap">
                     {user.status === 'active' ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold
-                        bg-emerald-100 text-emerald-700 shadow-sm">
-                        <CheckCircle size={12} />
-                        Activo
-                      </span>
+                      <Badge tone="ok">Activo</Badge>
                     ) : user.status === 'expired' ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold
-                        bg-red-100 text-red-700 shadow-sm">
-                        <Ban size={12} />
-                        Expirado
-                      </span>
+                      <Badge tone="bad">Vencido</Badge>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold
-                        bg-yellow-100 text-yellow-700 shadow-sm">
-                        <Ban size={12} />
-                        Pendiente
-                      </span>
+                      <Badge tone="warn">Pendiente</Badge>
                     )}
                   </td>
 
                   {/* Acciones */}
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <td className="whitespace-nowrap text-right">
+                    <div className="inline-flex items-center justify-end gap-1">
                       {user.membership && onRenewMembership && (
                         <button
+                          type="button"
                           onClick={() => onRenewMembership(user)}
-                          className={`p-2 rounded-lg transition-colors ${
-                            user.membership.daysRemaining <= 0
-                              ? darkMode 
-                                ? 'bg-red-900/30 text-red-400 hover:bg-red-900/50' 
-                                : 'bg-red-50 text-red-600 hover:bg-red-100'
-                              : user.membership.daysRemaining <= 7
-                              ? darkMode 
-                              ? 'bg-yellow-900/30 text-yellow-400 hover:bg-yellow-900/50' 
-                              : 'bg-yellow-50 text-yellow-600 hover:bg-yellow-100'
-                              : darkMode
-                              ? 'bg-emerald-900/30 text-emerald-400 hover:bg-emerald-900/50'
-                              : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
-                          }`}
+                          className="icon-btn"
                           title="Añadir membresía"
+                          aria-label="Añadir membresía"
                         >
-                          <CheckCircle size={16} />
+                          <PlusCircle size={15} />
                         </button>
                       )}
                       <button
+                        type="button"
                         onClick={() => onEdit(user)}
-                        className={`p-2 rounded-lg transition-colors ${
-                          darkMode 
-                            ? 'bg-indigo-900/30 text-indigo-400 hover:bg-indigo-900/50' 
-                            : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'
-                        }`}
+                        className="icon-btn"
                         title="Editar"
+                        aria-label="Editar"
                       >
-                        <Edit2 size={16} />
+                        <Edit2 size={15} />
                       </button>
                       <button
+                        type="button"
                         onClick={() => onToggleActive(user)}
-                        className={`p-2 rounded-lg transition-colors ${
-                          user.activo
-                            ? darkMode
-                              ? 'bg-orange-900/30 text-orange-400 hover:bg-orange-900/50'
-                              : 'bg-orange-50 text-orange-600 hover:bg-orange-100'
-                            : darkMode
-                            ? 'bg-emerald-900/30 text-emerald-400 hover:bg-emerald-900/50'
-                            : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
-                        }`}
+                        className={`icon-btn ${user.activo ? 'danger' : ''}`}
                         title={user.activo ? 'Desactivar' : 'Activar'}
+                        aria-label={user.activo ? 'Desactivar' : 'Activar'}
                       >
-                        {user.activo ? <Ban size={16} /> : <CheckCircle size={16} />}
+                        {user.activo ? <Ban size={15} /> : <CheckCircle size={15} />}
                       </button>
                     </div>
                   </td>
@@ -223,12 +134,7 @@ export default function UserTable({ users, onEdit, onToggleActive, onRenewMember
         </table>
       </div>
 
-      {/* Empty state */}
-      {users.length === 0 && (
-        <div className={`text-center py-12 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-          No se encontraron usuarios
-        </div>
-      )}
+      {users.length === 0 && <EmptyState title="No se encontraron usuarios" />}
     </div>
   );
 }

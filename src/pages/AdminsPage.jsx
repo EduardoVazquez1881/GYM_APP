@@ -1,23 +1,31 @@
 import { useState, useEffect } from 'react';
-import { useDarkMode } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { useConfirmModal } from '../components/ConfirmModal';
-import { 
-  UserPlus, 
-  Edit2, 
-  Trash2, 
-  Shield, 
-  ShieldOff, 
-  Eye, 
+import {
+  UserPlus,
+  Edit2,
+  Trash2,
+  Shield,
+  ShieldOff,
+  Eye,
   EyeOff,
-  X,
   Save,
   Users
 } from 'lucide-react';
+import {
+  Page,
+  PageHeader,
+  StatStrip,
+  Badge,
+  EmptyState,
+  Modal,
+  Field,
+  Spinner,
+  initials
+} from '../components/ui';
 
 function AdminsPage() {
-  const { darkMode } = useDarkMode();
   const { user } = useAuth();
   const notification = useNotification();
   const { confirm, ConfirmModal } = useConfirmModal();
@@ -176,319 +184,230 @@ function AdminsPage() {
     });
   };
 
-  return (
-    <div className={`min-h-screen ${darkMode ? 'bg-gray-800' : 'bg-gradient-to-br from-gray-50 to-gray-100'}`}>
-      {/* Header */}
-      <div className={`shadow-sm border-b ${
-        darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-200'
-      }`}>
-        <div className="max-w-7xl mx-auto px-6 py-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-red-600 to-orange-600 
-                flex items-center justify-center shadow-lg">
-                <Shield size={28} className="text-white" />
-              </div>
-              <div>
-                <h1 className={`text-3xl font-bold ${darkMode ? 'text-gray-100' : 'text-gray-800'}`}>Gestión de Usuarios del Sistema</h1>
-                <p className={`mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                  {admins.length} {admins.length === 1 ? 'usuario administrador' : 'usuarios administradores'}
-                </p>
-              </div>
-            </div>
-            
-            <button
-              onClick={() => handleOpenModal()}
-              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-red-600 to-orange-600 
-                text-white rounded-xl font-semibold hover:from-red-700 hover:to-orange-700 
-                transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-            >
-              <UserPlus size={20} />
-              <span>Nuevo Usuario</span>
-            </button>
-          </div>
-        </div>
-      </div>
+  const activeCount = admins.filter(a => a.activo).length;
+  const adminRoleCount = admins.filter(a => a.rol === 'admin').length;
+  const recepcionRoleCount = admins.filter(a => a.rol === 'recepcion').length;
 
-      {/* Contenido principal */}
-      <div className="p-6">
-      <div className="max-w-7xl mx-auto">
-      {/* Table */}
-      <div className={`rounded-xl shadow-lg overflow-hidden ${darkMode ? 'bg-gray-900' : 'bg-white'}`}>
+  return (
+    <Page>
+      <PageHeader
+        eyebrow="Sistema"
+        title="Usuarios del sistema"
+        description={`${admins.length} ${admins.length === 1 ? 'cuenta registrada' : 'cuentas registradas'} · ${activeCount} ${activeCount === 1 ? 'activa' : 'activas'}`}
+        actions={
+          <button
+            type="button"
+            onClick={() => handleOpenModal()}
+            className="btn btn-primary"
+          >
+            <UserPlus size={15} />
+            Nuevo usuario
+          </button>
+        }
+      />
+
+      <StatStrip
+        className="mb-6"
+        items={[
+          { label: 'Total cuentas', value: admins.length },
+          { label: 'Activas', value: activeCount, tone: activeCount > 0 ? 'ok' : undefined },
+          { label: 'Administradores', value: adminRoleCount },
+          { label: 'Recepción', value: recepcionRoleCount },
+        ]}
+      />
+
+      {/* Tabla */}
+      <div className="panel overflow-hidden">
         {loading ? (
-          <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-500"></div>
+          <div className="flex flex-col items-center justify-center py-16">
+            <Spinner size={24} className="text-ink-2 mb-3" />
+            <p className="text-sm text-muted">Cargando usuarios...</p>
           </div>
         ) : admins.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-64">
-            <Users size={48} className={darkMode ? 'text-gray-600' : 'text-gray-400'} />
-            <p className={`mt-4 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-              No hay usuarios registrados
-            </p>
-          </div>
+          <EmptyState
+            icon={Users}
+            title="No hay usuarios registrados"
+            text="Crea una cuenta para acceder al sistema."
+          />
         ) : (
-          <table className="w-full">
-            <thead className={darkMode ? 'bg-gray-800' : 'bg-gray-50'}>
-              <tr>
-                <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Usuario
-                </th>
-                <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Nombre
-                </th>
-                <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Rol
-                </th>
-                <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Estado
-                </th>
-                <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Último Acceso
-                </th>
-                <th className={`px-6 py-3 text-right text-xs font-medium uppercase tracking-wider ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Acciones
-                </th>
-              </tr>
-            </thead>
-            <tbody className={`divide-y ${darkMode ? 'divide-gray-700' : 'divide-gray-200'}`}>
-              {admins.map((admin) => (
-                <tr key={admin.id} className={`${darkMode ? 'hover:bg-gray-800' : 'hover:bg-gray-50'} transition-colors`}>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
-                        darkMode ? 'bg-indigo-900 text-indigo-300' : 'bg-indigo-100 text-indigo-600'
-                      }`}>
-                        {admin.username.slice(0, 2).toUpperCase()}
-                      </div>
-                      <div className="ml-3">
-                        <p className={`font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                          {admin.username}
-                        </p>
-                        {admin.id === user.id && (
-                          <span className="text-xs text-indigo-500">(Tú)</span>
-                        )}
-                      </div>
-                    </div>
-                  </td>
-                  <td className={`px-6 py-4 whitespace-nowrap ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                    {admin.nombre || '-'}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                      admin.rol === 'admin' 
-                        ? 'bg-purple-100 text-purple-800' 
-                        : 'bg-blue-100 text-blue-800'
-                    }`}>
-                      <Shield size={12} className="mr-1" />
-                      {admin.rol === 'admin' ? 'Administrador' : admin.rol === 'recepcion' ? 'Recepción' : admin.rol}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                      admin.activo 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-red-100 text-red-800'
-                    }`}>
-                      {admin.activo ? 'Activo' : 'Inactivo'}
-                    </span>
-                  </td>
-                  <td className={`px-6 py-4 whitespace-nowrap text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                    {formatDate(admin.lastLogin)}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <div className="flex justify-end gap-2">
-                      <button
-                        onClick={() => handleOpenModal(admin)}
-                        className={`p-2 rounded-lg transition-colors ${
-                          darkMode 
-                            ? 'hover:bg-gray-700 text-blue-400' 
-                            : 'hover:bg-blue-50 text-blue-600'
-                        }`}
-                        title="Editar"
-                      >
-                        <Edit2 size={18} />
-                      </button>
-                      <button
-                        onClick={() => handleToggleActive(admin)}
-                        disabled={admin.id === user.id}
-                        className={`p-2 rounded-lg transition-colors ${
-                          admin.id === user.id 
-                            ? 'opacity-50 cursor-not-allowed' 
-                            : darkMode 
-                              ? 'hover:bg-gray-700 text-yellow-400' 
-                              : 'hover:bg-yellow-50 text-yellow-600'
-                        }`}
-                        title={admin.activo ? 'Desactivar' : 'Activar'}
-                      >
-                        {admin.activo ? <ShieldOff size={18} /> : <Shield size={18} />}
-                      </button>
-                      <button
-                        onClick={() => handleDelete(admin)}
-                        disabled={admin.id === user.id}
-                        className={`p-2 rounded-lg transition-colors ${
-                          admin.id === user.id 
-                            ? 'opacity-50 cursor-not-allowed' 
-                            : darkMode 
-                              ? 'hover:bg-gray-700 text-red-400' 
-                              : 'hover:bg-red-50 text-red-600'
-                        }`}
-                        title="Eliminar"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Nombre</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>Último acceso</th>
+                  <th className="text-right">Acciones</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {admins.map((admin) => (
+                  <tr key={admin.id} className={!admin.activo ? 'opacity-55' : ''}>
+                    <td className="whitespace-nowrap">
+                      <div className="flex items-center gap-3">
+                        <span className="avatar">
+                          {initials(admin.nombre || admin.username)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-medium text-ink">{admin.username}</p>
+                          {admin.id === user.id && (
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-accent">
+                              Tú
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap text-ink-2">
+                      {admin.nombre || '—'}
+                    </td>
+                    <td className="whitespace-nowrap">
+                      <Badge tone={admin.rol === 'admin' ? 'accent' : 'info'} dot={false}>
+                        {admin.rol === 'admin'
+                          ? 'Administrador'
+                          : admin.rol === 'recepcion'
+                            ? 'Recepción'
+                            : admin.rol}
+                      </Badge>
+                    </td>
+                    <td className="whitespace-nowrap">
+                      <Badge tone={admin.activo ? 'ok' : 'bad'}>
+                        {admin.activo ? 'Activo' : 'Inactivo'}
+                      </Badge>
+                    </td>
+                    <td className="whitespace-nowrap font-mono text-xs text-muted">
+                      {formatDate(admin.lastLogin)}
+                    </td>
+                    <td className="whitespace-nowrap text-right">
+                      <div className="flex justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenModal(admin)}
+                          className="icon-btn"
+                          title="Editar"
+                          aria-label="Editar"
+                        >
+                          <Edit2 size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleActive(admin)}
+                          disabled={admin.id === user.id}
+                          className={`icon-btn ${admin.id === user.id ? 'opacity-40 cursor-not-allowed' : ''}`}
+                          title={admin.activo ? 'Desactivar' : 'Activar'}
+                          aria-label={admin.activo ? 'Desactivar' : 'Activar'}
+                        >
+                          {admin.activo ? <ShieldOff size={15} /> : <Shield size={15} />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(admin)}
+                          disabled={admin.id === user.id}
+                          className={`icon-btn danger ${admin.id === user.id ? 'opacity-40 cursor-not-allowed' : ''}`}
+                          title="Eliminar"
+                          aria-label="Eliminar"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
-      {/* Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className={`w-full max-w-md p-6 rounded-xl shadow-2xl ${darkMode ? 'bg-gray-800' : 'bg-white'}`}>
-            <div className="flex justify-between items-center mb-4">
-              <h2 className={`text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>
-                {editingAdmin ? 'Editar Usuario' : 'Nuevo Usuario'}
-              </h2>
+      {/* Modal crear / editar */}
+      <Modal
+        open={showModal}
+        onClose={handleCloseModal}
+        eyebrow="Sistema"
+        title={editingAdmin ? 'Editar usuario' : 'Nuevo usuario'}
+        size="sm"
+        footer={
+          <>
+            <button type="button" onClick={handleCloseModal} className="btn btn-ghost">
+              Cancelar
+            </button>
+            <button type="submit" form="admin-form" className="btn btn-accent">
+              <Save size={15} />
+              {editingAdmin ? 'Guardar cambios' : 'Crear usuario'}
+            </button>
+          </>
+        }
+      >
+        <form id="admin-form" onSubmit={handleSubmit} className="space-y-4">
+          <Field label="Nombre de usuario" required>
+            <input
+              type="text"
+              value={formData.username}
+              onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+              disabled={!!editingAdmin}
+              className="input"
+              placeholder="usuario123"
+            />
+          </Field>
+
+          <Field label="Nombre completo">
+            <input
+              type="text"
+              value={formData.nombre}
+              onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+              className="input"
+              placeholder="Juan Pérez"
+            />
+          </Field>
+
+          <Field
+            label="Contraseña"
+            required={!editingAdmin}
+            hint={editingAdmin ? 'Dejar vacío para no cambiar la contraseña.' : undefined}
+          >
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                className="input pr-10"
+                placeholder="••••••••"
+              />
               <button
-                onClick={handleCloseModal}
-                className={`p-1 rounded-lg transition-colors ${
-                  darkMode ? 'hover:bg-gray-700 text-gray-400' : 'hover:bg-gray-100 text-gray-600'
-                }`}
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="icon-btn absolute right-1 top-1"
+                aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
               >
-                <X size={24} />
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
+          </Field>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Username */}
-              <div>
-                <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                  Nombre de Usuario *
-                </label>
-                <input
-                  type="text"
-                  value={formData.username}
-                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                  disabled={!!editingAdmin}
-                  className={`w-full px-4 py-2 rounded-lg border focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all ${
-                    darkMode 
-                      ? 'bg-gray-700 border-gray-600 text-white' 
-                      : 'bg-gray-50 border-gray-300 text-gray-900'
-                  } ${editingAdmin ? 'opacity-60 cursor-not-allowed' : ''}`}
-                  placeholder="usuario123"
-                />
-              </div>
+          <Field label="Rol">
+            <select
+              value={formData.rol}
+              onChange={(e) => setFormData({ ...formData, rol: e.target.value })}
+              className="input"
+            >
+              <option value="admin">Administrador</option>
+              <option value="recepcion">Recepción</option>
+            </select>
+          </Field>
 
-              {/* Nombre */}
-              <div>
-                <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                  Nombre Completo
-                </label>
-                <input
-                  type="text"
-                  value={formData.nombre}
-                  onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                  className={`w-full px-4 py-2 rounded-lg border focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all ${
-                    darkMode 
-                      ? 'bg-gray-700 border-gray-600 text-white' 
-                      : 'bg-gray-50 border-gray-300 text-gray-900'
-                  }`}
-                  placeholder="Juan Pérez"
-                />
-              </div>
-
-              {/* Password */}
-              <div>
-                <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                  Contraseña {editingAdmin ? '(dejar vacío para no cambiar)' : '*'}
-                </label>
-                <div className="relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    className={`w-full px-4 py-2 pr-12 rounded-lg border focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all ${
-                      darkMode 
-                        ? 'bg-gray-700 border-gray-600 text-white' 
-                        : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
-                    placeholder="••••••••"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2"
-                  >
-                    {showPassword ? (
-                      <EyeOff size={20} className={darkMode ? 'text-gray-500' : 'text-gray-400'} />
-                    ) : (
-                      <Eye size={20} className={darkMode ? 'text-gray-500' : 'text-gray-400'} />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Rol */}
-              <div>
-                <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                  Rol
-                </label>
-                <select
-                  value={formData.rol}
-                  onChange={(e) => setFormData({ ...formData, rol: e.target.value })}
-                  className={`w-full px-4 py-2 rounded-lg border focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all ${
-                    darkMode 
-                      ? 'bg-gray-700 border-gray-600 text-white' 
-                      : 'bg-gray-50 border-gray-300 text-gray-900'
-                  }`}
-                >
-                  <option value="admin">Administrador</option>
-                  <option value="recepcion">Recepción</option>
-                </select>
-              </div>
-
-              {/* Error */}
-              {error && (
-                <div className="p-3 rounded-lg bg-red-100 border border-red-300 text-red-700 text-sm">
-                  {error}
-                </div>
-              )}
-
-              {/* Buttons */}
-              <div className="flex gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={handleCloseModal}
-                  className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
-                    darkMode 
-                      ? 'bg-gray-700 text-gray-300 hover:bg-gray-600' 
-                      : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                  }`}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 py-2 px-4 rounded-lg font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2"
-                >
-                  <Save size={18} />
-                  {editingAdmin ? 'Guardar Cambios' : 'Crear Usuario'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          {error && (
+            <div className="px-3 py-2.5 rounded border border-bad/40 bg-bad/10 text-bad text-sm">
+              {error}
+            </div>
+          )}
+        </form>
+      </Modal>
 
       {/* Modal de confirmación */}
       <ConfirmModal />
-      </div>
-      </div>
-    </div>
+    </Page>
   );
 }
 

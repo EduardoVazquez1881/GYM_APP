@@ -94,55 +94,34 @@ function Toast({ notification, onRemove }) {
     info: Info
   };
 
-  const styles = {
-    success: {
-      bg: 'bg-green-50 dark:bg-green-900/30',
-      border: 'border-green-200 dark:border-green-800',
-      icon: 'text-green-500',
-      text: 'text-green-800 dark:text-green-200'
-    },
-    error: {
-      bg: 'bg-red-50 dark:bg-red-900/30',
-      border: 'border-red-200 dark:border-red-800',
-      icon: 'text-red-500',
-      text: 'text-red-800 dark:text-red-200'
-    },
-    warning: {
-      bg: 'bg-yellow-50 dark:bg-yellow-900/30',
-      border: 'border-yellow-200 dark:border-yellow-800',
-      icon: 'text-yellow-500',
-      text: 'text-yellow-800 dark:text-yellow-200'
-    },
-    info: {
-      bg: 'bg-blue-50 dark:bg-blue-900/30',
-      border: 'border-blue-200 dark:border-blue-800',
-      icon: 'text-blue-500',
-      text: 'text-blue-800 dark:text-blue-200'
-    }
+  // Barra lateral de color según el tipo; el resto usa los tokens del tema
+  const tone = {
+    success: { bar: 'bg-ok', icon: 'text-ok' },
+    error: { bar: 'bg-bad', icon: 'text-bad' },
+    warning: { bar: 'bg-warn', icon: 'text-warn' },
+    info: { bar: 'bg-info', icon: 'text-info' },
   };
 
   const Icon = icons[type];
-  const style = styles[type];
+  const style = tone[type] || tone.info;
 
   return (
-    <div 
-      className={`
-        ${style.bg} ${style.border} border
-        px-4 py-3 rounded-lg shadow-lg
-        flex items-center gap-3
-        ${isExiting ? 'animate-slide-out-right' : 'animate-slide-in-right'}
-      `}
+    <div
+      className={`relative overflow-hidden bg-rail text-rail-ink rounded
+        pl-4 pr-2 py-2.5 flex items-center gap-3 min-w-[280px]
+        shadow-[0_12px_32px_-12px_rgb(0_0_0/0.5)]
+        ${isExiting ? 'animate-slide-out-right' : 'animate-slide-in-right'}`}
       role="alert"
     >
-      <Icon size={20} className={style.icon} />
-      <p className={`flex-1 text-sm font-medium ${style.text}`}>
-        {message}
-      </p>
+      <span className={`absolute left-0 top-0 bottom-0 w-[3px] ${style.bar}`} />
+      <Icon size={16} className={style.icon} />
+      <p className="flex-1 text-[13px] font-medium">{message}</p>
       <button
         onClick={() => onRemove(id)}
-        className={`${style.text} hover:opacity-70 transition-opacity`}
+        className="p-1 rounded text-rail-muted hover:text-rail-ink hover:bg-rail-2 transition-colors"
+        aria-label="Cerrar notificación"
       >
-        <X size={16} />
+        <X size={14} />
       </button>
     </div>
   );
