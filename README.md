@@ -121,7 +121,7 @@ npm run electron:build
 
 ## Capturas de Pantalla
 
-### Dashboard y Control de Acceso (Check-in por NIP)
+### Dashboard y Búsqueda Rápida (`Ctrl + K`)
 <table>
   <tr>
     <td align="center" width="50%">
@@ -129,40 +129,64 @@ npm run electron:build
       <sub><b>Dashboard — Métricas, ingresos y distribución de membresías</b></sub>
     </td>
     <td align="center" width="50%">
-      <img src="./docs/screenshots/02-checkin.png" alt="Check-in por NIP en GymApp" /><br />
-      <sub><b>Check-in / Check-out — Acceso rápido por NIP y socios en sala</b></sub>
+      <img src="./docs/screenshots/02-busqueda-rapida.png" alt="Búsqueda rápida Ctrl+K en GymApp" /><br />
+      <sub><b>Búsqueda rápida global (Ctrl + K)</b></sub>
     </td>
   </tr>
 </table>
 
-### Gestión de Socios, Membresías e Inventario de Máquinas
+### Control de Acceso (Check-in por NIP)
 <table>
   <tr>
-    <td align="center" width="33%">
-      <img src="./docs/screenshots/03-usuarios.png" alt="Gestión de usuarios y socios" /><br />
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/03-checkin-entrada.png" alt="Check-in por NIP aprobado" /><br />
+      <sub><b>Check-in — Acceso aprobado y estado de vigencia</b></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/04-checkin-denegado.png" alt="Check-in por NIP denegado" /><br />
+      <sub><b>Check-in — Validación de NIP no válido</b></sub>
+    </td>
+  </tr>
+</table>
+
+### Gestión de Socios y Membresías
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/05-usuarios.png" alt="Gestión de usuarios y socios" /><br />
       <sub><b>Socios y control de vigencias</b></sub>
     </td>
-    <td align="center" width="33%">
-      <img src="./docs/screenshots/04-membresias.png" alt="Catálogo de membresías" /><br />
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/06-nuevo-usuario.png" alt="Registro de nuevo usuario" /><br />
+      <sub><b>Alta de socio con generación de NIP y membresía</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/07-membresias.png" alt="Catálogo de membresías activas" /><br />
       <sub><b>Catálogo de planes y membresías</b></sub>
     </td>
-    <td align="center" width="33%">
-      <img src="./docs/screenshots/05-maquinas.png" alt="Inventario de máquinas" /><br />
-      <sub><b>Inventario y mantenimiento de equipo</b></sub>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/08-nueva-membresia.png" alt="Modal nueva membresía" /><br />
+      <sub><b>Creación de paquetes de membresía</b></sub>
     </td>
   </tr>
 </table>
 
-### Usuarios del Sistema y Configuración
+### Usuarios del Sistema y Configuración (Temas y Respaldo Local)
 <table>
   <tr>
-    <td align="center" width="50%">
-      <img src="./docs/screenshots/06-admins.png" alt="Gestión de usuarios del sistema y administradores" /><br />
-      <sub><b>Usuarios del Sistema — Roles y control de acceso</b></sub>
+    <td align="center" width="33%">
+      <img src="./docs/screenshots/10-usuarios-sistema.png" alt="Usuarios del sistema y roles" /><br />
+      <sub><b>Usuarios del Sistema y roles</b></sub>
     </td>
-    <td align="center" width="50%">
-      <img src="./docs/screenshots/07-configuracion.png" alt="Configuración y apariencia de GymApp" /><br />
-      <sub><b>Configuración — Personalización y preferencias</b></sub>
+    <td align="center" width="33%">
+      <img src="./docs/screenshots/11-config-temas.png" alt="Temas de la aplicación" /><br />
+      <sub><b>Temas (Papel, Acero, Grafito, Pizarra)</b></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./docs/screenshots/12-config-datos.png" alt="Respaldo JSON y SQLite local" /><br />
+      <sub><b>Exportación de respaldo JSON y SQLite</b></sub>
     </td>
   </tr>
 </table>
