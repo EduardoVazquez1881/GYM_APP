@@ -1,6 +1,6 @@
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
-import { useState, useEffect, useCallback, useRef } from 'react';
-import Sidebar, { SidebarItem } from "./components/Sidebar";
+import { useState, useEffect, useRef } from 'react';
+import Sidebar, { SidebarItem, SidebarSection } from "./components/Sidebar";
 import GlobalSearch from "./components/GlobalSearch";
 import { LayoutDashboard, Settings, Users, CreditCard, ShieldCheck, UserCheck, Dumbbell } from "lucide-react";
 import DashboardPage from "./pages/DashboardPage";
@@ -11,143 +11,98 @@ import SettingsPage from "./pages/SettingsPage";
 import CheckinPage from "./pages/CheckinPage";
 import MachinesPage from "./pages/MachinesPage";
 import LoginPage from "./pages/LoginPage";
-import { useDarkMode } from "./context/ThemeContext";
 import { useAuth } from "./context/AuthContext";
+import { Spinner } from "./components/ui";
+
+function isTypingTarget(el) {
+  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+}
 
 function App() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { darkMode } = useDarkMode();
   const { user, isAuthenticated, loading } = useAuth();
   const [searchOpen, setSearchOpen] = useState(false);
   const nipBufferRef = useRef('');
   const nipTimeoutRef = useRef(null);
 
-  // Escuchar Ctrl+K para abrir búsqueda y números para check-in
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // Ctrl+K para búsqueda
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      // Ctrl+K: búsqueda global
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen(true);
         return;
       }
 
-      // Detectar si hay un input/textarea enfocado
-      const activeElement = document.activeElement;
-      const isInputFocused = activeElement && (
-        activeElement.tagName === 'INPUT' ||
-        activeElement.tagName === 'TEXTAREA' ||
-        activeElement.isContentEditable
-      );
+      // La página de check-in maneja sus propias teclas (en fase de captura) y marca
+      // el evento con preventDefault. Así cada dígito se procesa una sola vez.
+      if (e.defaultPrevented || location.pathname === '/checkin') return;
+      if (e.ctrlKey || e.metaKey || e.altKey || searchOpen) return;
+      if (isTypingTarget(document.activeElement)) return;
+      if (!/^[0-9]$/.test(e.key)) return;
 
-      // Si no hay input enfocado y se presiona un número
-      if (!isInputFocused && /^[0-9]$/.test(e.key)) {
-        e.preventDefault();
-        
-        // Agregar el número al buffer
-        nipBufferRef.current += e.key;
-        
-        // Limpiar timeout anterior
-        if (nipTimeoutRef.current) {
-          clearTimeout(nipTimeoutRef.current);
-        }
-        
-        // Navegar a check-in con el NIP acumulado
-        navigate('/checkin', { 
-          state: { initialNip: nipBufferRef.current },
-          replace: location.pathname === '/checkin'
-        });
-        
-        // Si ya tiene 4 dígitos, limpiar el buffer inmediatamente
-        if (nipBufferRef.current.length >= 4) {
-          nipBufferRef.current = '';
-        } else {
-          // Limpiar el buffer después de 2 segundos de inactividad
-          nipTimeoutRef.current = setTimeout(() => {
-            nipBufferRef.current = '';
-          }, 2000);
-        }
-      }
+      // Desde cualquier otra pantalla: escribir un dígito abre el check-in
+      // y le pasa lo que se lleve tecleado.
+      e.preventDefault();
+      nipBufferRef.current = (nipBufferRef.current + e.key).slice(0, 4);
+      clearTimeout(nipTimeoutRef.current);
+      nipTimeoutRef.current = setTimeout(() => { nipBufferRef.current = ''; }, 1500);
+
+      navigate('/checkin', {
+        state: { initialNip: nipBufferRef.current, nipSeq: Date.now() + Math.random() },
+      });
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      if (nipTimeoutRef.current) {
-        clearTimeout(nipTimeoutRef.current);
-      }
-    };
-  }, [navigate, location.pathname]);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [navigate, location.pathname, searchOpen]);
 
-  // Mostrar pantalla de carga mientras verifica la sesión
+  // Al llegar a check-in el buffer ya fue entregado: reiniciarlo
+  useEffect(() => {
+    if (location.pathname === '/checkin') {
+      nipBufferRef.current = '';
+      clearTimeout(nipTimeoutRef.current);
+    }
+  }, [location.pathname]);
+
+  useEffect(() => () => clearTimeout(nipTimeoutRef.current), []);
+
   if (loading) {
     return (
-      <div className={`flex items-center justify-center h-screen ${darkMode ? 'bg-gray-900' : 'bg-gray-100'}`}>
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      <div className="flex items-center justify-center h-screen bg-bg text-muted">
+        <Spinner size={22} />
       </div>
     );
   }
 
-  // Si no está autenticado, mostrar login
   if (!isAuthenticated) {
     return <LoginPage />;
   }
 
-  // Verificar si el usuario es admin
   const isAdmin = user?.rol === 'admin';
+  const is = (p) => location.pathname === p;
 
   return (
-    <div className={`flex h-screen font-sans overflow-hidden ${darkMode ? 'bg-gray-800' : 'bg-gray-100'}`}>
+    <div className="flex h-screen overflow-hidden bg-bg text-ink">
       <Sidebar>
-        <SidebarItem 
-          icon={<LayoutDashboard size={20} />} 
-          text="Dashboard" 
-          to="/" 
-          active={location.pathname === "/"} 
-        />
-        <SidebarItem 
-          icon={<UserCheck size={20} />} 
-          text="Check-in" 
-          to="/checkin" 
-          active={location.pathname === "/checkin"} 
-        />
-        <SidebarItem 
-          icon={<Users size={20} />} 
-          text="Usuarios" 
-          to="/users" 
-          active={location.pathname === "/users"} 
-        />
-        <SidebarItem 
-          icon={<CreditCard size={20} />} 
-          text="Membresías" 
-          to="/memberships" 
-          active={location.pathname === "/memberships"} 
-        />
-        <SidebarItem 
-          icon={<Dumbbell size={20} />} 
-          text="Máquinas" 
-          to="/machines" 
-          active={location.pathname === "/machines"} 
-        />
+        <SidebarSection label="Operación" />
+        <SidebarItem icon={<LayoutDashboard />} text="Resumen" to="/" active={is("/")} />
+        <SidebarItem icon={<UserCheck />} text="Check-in" to="/checkin" active={is("/checkin")} />
+
+        <SidebarSection label="Gestión" />
+        <SidebarItem icon={<Users />} text="Usuarios" to="/users" active={is("/users")} />
+        <SidebarItem icon={<CreditCard />} text="Membresías" to="/memberships" active={is("/memberships")} />
+        <SidebarItem icon={<Dumbbell />} text="Máquinas" to="/machines" active={is("/machines")} />
+
+        <SidebarSection label="Sistema" />
         {isAdmin && (
-          <SidebarItem 
-            icon={<ShieldCheck size={20} />} 
-            text="Usuarios del Sistema" 
-            to="/admins" 
-            active={location.pathname === "/admins"} 
-          />
+          <SidebarItem icon={<ShieldCheck />} text="Usuarios del sistema" to="/admins" active={is("/admins")} />
         )}
-        <SidebarItem 
-          icon={<Settings size={20} />} 
-          text="Configuración" 
-          to="/settings" 
-          active={location.pathname === "/settings"} 
-        />
+        <SidebarItem icon={<Settings />} text="Configuración" to="/settings" active={is("/settings")} />
       </Sidebar>
-      
+
       <main className="flex-1 overflow-auto">
-        {/* Definimos las rutas aquí */}
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/checkin" element={<CheckinPage />} />
@@ -159,7 +114,6 @@ function App() {
         </Routes>
       </main>
 
-      {/* Búsqueda Global */}
       <GlobalSearch isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );

@@ -1,155 +1,98 @@
-import { DollarSign, Calendar, Edit2, Ban, CheckCircle, Check } from 'lucide-react';
-import { useDarkMode } from '../context/ThemeContext';
+import { Edit2, Ban, CheckCircle } from 'lucide-react';
+import { Badge, EmptyState } from './ui';
 
 export default function MembershipTable({ memberships, onEdit, onToggleActive }) {
-  const { darkMode } = useDarkMode();
-  
   return (
-    <div className={`rounded-xl shadow-sm border overflow-hidden ${
-      darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-200'
-    }`}>
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead>
-            <tr className={`border-b ${
-              darkMode 
-                ? 'bg-gradient-to-r from-gray-800 to-gray-800 border-gray-700' 
-                : 'bg-gradient-to-r from-emerald-50 to-teal-50 border-gray-200'
-            }`}>
-              <th className={`px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider ${
-                darkMode ? 'text-gray-300' : 'text-gray-700'
-              }`}>
-                Membresía
-              </th>
-              <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                Duración
-              </th>
-              <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                Precio
-              </th>
-              <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                Beneficios
-              </th>
-              <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                Estado
-              </th>
-              <th className="px-6 py-4 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                Acciones
-              </th>
-            </tr>
-          </thead>
-          <tbody className={`divide-y ${darkMode ? 'divide-gray-700' : 'divide-gray-200'}`}>
-            {memberships.map((membership) => (
-              <tr 
-                key={membership.id} 
-                className={`transition-colors group ${!membership.activo ? 'opacity-50' : ''} ${
-                  darkMode ? 'hover:bg-gray-800' : 'hover:bg-gray-50'
-                }`}
-              >
-                {/* Membresía */}
-                <td className="px-6 py-4">
-                  <div>
-                    <div className={`font-semibold ${darkMode ? 'text-gray-100' : 'text-gray-900'}`}>
-                      {membership.nombre}
-                    </div>
+    <div className="panel overflow-hidden">
+      {memberships.length === 0 ? (
+        <EmptyState title="No se encontraron membresías" />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th>Membresía</th>
+                <th>Duración</th>
+                <th>Precio</th>
+                <th>Beneficios</th>
+                <th>Estado</th>
+                <th className="text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {memberships.map((membership) => (
+                <tr
+                  key={membership.id}
+                  className={!membership.activo ? 'opacity-55' : ''}
+                >
+                  {/* Membresía */}
+                  <td>
+                    <div className="font-medium text-ink">{membership.nombre}</div>
                     {membership.descripcion && (
-                      <div className={`text-sm line-clamp-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                      <div className="text-xs text-muted line-clamp-1 mt-0.5">
                         {membership.descripcion}
                       </div>
                     )}
-                  </div>
-                </td>
+                  </td>
 
-                {/* Duración */}
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className={`flex items-center gap-2 text-sm ${
-                    darkMode ? 'text-gray-400' : 'text-gray-600'
-                  }`}>
-                    <Calendar size={14} className="text-emerald-500" />
-                    <span>{membership.duracionDias} {membership.duracionDias === 1 ? 'día' : 'días'}</span>
-                  </div>
-                </td>
+                  {/* Duración */}
+                  <td className="whitespace-nowrap text-ink-2 num">
+                    {membership.duracionDias} {membership.duracionDias === 1 ? 'día' : 'días'}
+                  </td>
 
-                {/* Precio */}
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex items-center gap-1 text-emerald-600 font-semibold">
-                    <DollarSign size={16} />
-                    <span>{membership.precio.toFixed(2)}</span>
-                  </div>
-                </td>
+                  {/* Precio */}
+                  <td className="whitespace-nowrap">
+                    <span className="font-display num text-lg text-ink">
+                      ${membership.precio.toFixed(2)}
+                    </span>
+                  </td>
 
-                {/* Beneficios */}
-                <td className="px-6 py-4">
-                  {membership.beneficios && membership.beneficios.length > 0 ? (
-                    <div className="flex items-center gap-2">
-                      <Check size={14} className="text-emerald-500" />
-                      <span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                        {membership.beneficios.length} {membership.beneficios.length === 1 ? 'beneficio' : 'beneficios'}
+                  {/* Beneficios */}
+                  <td>
+                    {membership.beneficios && membership.beneficios.length > 0 ? (
+                      <span className="text-ink-2 num">
+                        {membership.beneficios.length}{' '}
+                        {membership.beneficios.length === 1 ? 'beneficio' : 'beneficios'}
                       </span>
+                    ) : (
+                      <span className="text-muted">—</span>
+                    )}
+                  </td>
+
+                  {/* Estado */}
+                  <td className="whitespace-nowrap">
+                    <Badge tone={membership.activo ? 'ok' : undefined}>
+                      {membership.activo ? 'Activo' : 'Inactivo'}
+                    </Badge>
+                  </td>
+
+                  {/* Acciones */}
+                  <td className="whitespace-nowrap text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onEdit(membership)}
+                        className="icon-btn"
+                        title="Editar"
+                        aria-label="Editar"
+                      >
+                        <Edit2 size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onToggleActive(membership)}
+                        className={`icon-btn ${membership.activo ? 'danger' : ''}`}
+                        title={membership.activo ? 'Desactivar' : 'Activar'}
+                        aria-label={membership.activo ? 'Desactivar' : 'Activar'}
+                      >
+                        {membership.activo ? <Ban size={15} /> : <CheckCircle size={15} />}
+                      </button>
                     </div>
-                  ) : (
-                    <span className="text-sm text-gray-400">—</span>
-                  )}
-                </td>
-
-                {/* Estado */}
-                <td className="px-6 py-4 whitespace-nowrap">
-                  {membership.activo ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold
-                      bg-emerald-100 text-emerald-700">
-                      <CheckCircle size={14} />
-                      Activo
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold
-                      bg-gray-100 text-gray-600">
-                      <Ban size={14} />
-                      Inactivo
-                    </span>
-                  )}
-                </td>
-
-                {/* Acciones */}
-                <td className="px-6 py-4 whitespace-nowrap text-right">
-                  <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button
-                      onClick={() => onEdit(membership)}
-                      className={`p-2 rounded-lg transition-colors ${
-                        darkMode 
-                          ? 'text-emerald-400 hover:bg-gray-700' 
-                          : 'text-emerald-600 hover:bg-emerald-50'
-                      }`}
-                      title="Editar"
-                    >
-                      <Edit2 size={16} />
-                    </button>
-                    <button
-                      onClick={() => onToggleActive(membership)}
-                      className={`p-2 rounded-lg transition-colors ${
-                        membership.activo 
-                          ? darkMode
-                            ? 'text-orange-400 hover:bg-gray-700'
-                            : 'text-orange-600 hover:bg-orange-50'
-                          : darkMode
-                          ? 'text-emerald-400 hover:bg-gray-700'
-                          : 'text-emerald-600 hover:bg-emerald-50'
-                      }`}
-                      title={membership.activo ? 'Desactivar' : 'Activar'}
-                    >
-                      {membership.activo ? <Ban size={16} /> : <CheckCircle size={16} />}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Empty state */}
-      {memberships.length === 0 && (
-        <div className={`text-center py-12 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-          No se encontraron membresías
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
